@@ -1,0 +1,125 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 30px;
+    background: #151522;
+    color: #eeeeff;
+    font-family: Arial, sans-serif;
+}
+
+.container {
+    max-width: 850px;
+    margin: 0 auto;
+}
+
+h1 {
+    text-align: center;
+    margin-bottom: 40px;
+}
+
+h2 {
+    margin-bottom: 20px;
+}
+
+.volume-section,
+.keyboard-section,
+.playing-section {
+    background: #222235;
+    padding: 25px;
+    border-radius: 12px;
+    margin-bottom: 25px;
+}
+
+.volume-section label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 15px;
+}
+
+#master-volume {
+    width: 100%;
+    cursor: pointer;
+    accent-color: #a47aff;
+}
+
+.keyboard {
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    gap: 8px;
+}
+
+.piano-key {
+    min-height: 150px;
+    border: 2px solid #aaaabb;
+    border-radius: 8px;
+    background: #eeeeff;
+    color: #222235;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px 5px;
+    cursor: pointer;
+    transition: background 0.08s, transform 0.08s;
+}
+
+.piano-key:hover {
+    background: #d6ccff;
+}
+
+.piano-key.active {
+    background: #a47aff;
+    color: white;
+    border-color: #c7aaff;
+    transform: translateY(5px);
+}
+
+.computer-key {
+    font-size: 22px;
+    font-weight: bold;
+}
+
+.note-name {
+    font-size: 15px;
+    font-weight: bold;
+}
+
+.keyboard-instructions {
+    color: #aaaabd;
+    font-size: 13px;
+    margin-top: 20px;
+}
+
+#playing-notes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-height: 40px;
+}
+
+.note-indicator {
+    background: #7048bd;
+    color: white;
+    border-radius: 8px;
+    padding: 12px 18px;
+    font-weight: bold;
+}
+
+.empty-message {
+    color: #9999aa;
+}
+
+@media (max-width: 600px) {
+    body {
+        padding: 12px;
+    }
+    .keyboard {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    .piano-key {
+        min-height: 100px;
+    }
+}

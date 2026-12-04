@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>make-music-for-free</title>
+    <link rel="stylesheet" href="./index.css">
+    <script src="./app.js" defer></script>
+</head>
+
+<body>
+
+    <main class="container">
+
+        <h1>make music for free</h1>
+
+        <section class="volume-section">
+            <label for="master-volume">
+                Master Volume:
+                <span id="volume-value">50%</span>
+            </label>
+
+            <input type="range" id="master-volume" min="0" max="100" value="50">
+        </section>
+
+        <section class="keyboard-section">
+
+            <h2>Musical Keyboard</h2>
+
+            <div id="keyboard" class="keyboard">
+
+                <button class="piano-key" data-key="q">
+                    <span class="computer-key">Q</span>
+                    <span class="note-name">C4</span>
+                </button>
+
+                <button class="piano-key" data-key="w">
+                    <span class="computer-key">W</span>
+                    <span class="note-name">D4</span>
+                </button>
+
+                <button class="piano-key" data-key="e">
+                    <span class="computer-key">E</span>
+                    <span class="note-name">E4</span>
+                </button>
+
+                <button class="piano-key" data-key="r">
+                    <span class="computer-key">R</span>
+                    <span class="note-name">F4</span>
+                </button>
+
+                <button class="piano-key" data-key="t">
+                    <span class="computer-key">T</span>
+                    <span class="note-name">G4</span>
+                </button>
+
+                <button class="piano-key" data-key="y">
+                    <span class="computer-key">Y</span>
+                    <span class="note-name">A4</span>
+                </button>
+
+                <button class="piano-key" data-key="u">
+                    <span class="computer-key">U</span>
+                    <span class="note-name">B4</span>
+                </button>
+
+                <button class="piano-key" data-key="i">
+                    <span class="computer-key">I</span>
+                    <span class="note-name">C5</span>
+                </button>
+
+                <button class="piano-key" data-key="o">
+                    <span class="computer-key">O</span>
+                    <span class="note-name">D5</span>
+                </button>
+
+            </div>
+
+            <p class="keyboard-instructions">
+                Press and hold a key to play its note. You can also click the keys.
+            </p>
+
+        </section>
+
+        <section class="playing-section">
+
+            <h2>Currently Playing</h2>
+
+            <div id="playing-notes">
+                <span class="empty-message">No notes playing</span>
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+
+</html>
