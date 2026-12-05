@@ -21,8 +21,11 @@ let masterGain = null;
 // UI ELEMENTS
 let volumeSlider;
 let volumeValue;
-let oscillatorTypeSelect;
-let oscillatorType = "sine";
+
+let waveformSelect;
+let waveformType = "sine";
+let waveformValue;
+
 let playingNotes;
 let pianoKeys;
 
@@ -34,15 +37,16 @@ function initApp() {
     volumeSlider = document.getElementById("master-volume");
     volumeValue = document.getElementById("volume-value");
 
-    oscillatorTypeSelect = document.getElementById("oscillator-type");
-    oscillatorType = oscillatorTypeSelect.value;
+    waveformSelect = document.getElementById("waveform-type");
+    waveformType = waveformSelect.value;
+    waveformValue = document.getElementById("waveform-value");
 
     playingNotes = document.getElementById("playing-notes");
     pianoKeys = document.querySelectorAll(".piano-key");
 
     // Register event listeners
     initVolumeControls();
-    initOscillatorTypeSelect();
+    initWaveformSelect();
     initKeyboardControls();
     initPointerControls();
     initWindowEvents();
@@ -80,7 +84,7 @@ async function playNote(key) {
     const oscillator = audioContext.createOscillator();
     const gain = audioContext.createGain();
 
-    oscillator.type = oscillatorType;
+    oscillator.type = waveformType;
     oscillator.frequency.value = note.frequency;
 
     oscillator.connect(gain);
@@ -177,14 +181,14 @@ function initVolumeControls() {
     });
 }
 
-function initOscillatorTypeSelect() {
-    oscillatorType = oscillatorTypeSelect.value;
+function initWaveformSelect() {
+    waveformType = waveformSelect.value;
 
-    oscillatorTypeSelect.addEventListener("change", () => {
-        oscillatorType = oscillatorTypeSelect.value;
+    waveformSelect.addEventListener("change", () => {
+        waveformType = waveformSelect.value;
 
         activeOscillators.forEach(active => {
-            active.oscillator.type = oscillatorType;
+            active.oscillator.type = waveformType;
         });
     });
 }

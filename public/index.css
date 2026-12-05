@@ -25,7 +25,7 @@ h2 {
 }
 
 .volume-section,
-.oscillator-section,
+.waveform-section,
 .keyboard-section,
 .playing-section {
     background: #222235;
@@ -46,14 +46,14 @@ h2 {
     accent-color: #a47aff;
 }
 
-.oscillator-section {
+.waveform-section {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 20px;
 }
 
-.oscillator-section label {
+.waveform-section label {
     font-size: 16px;
     font-weight: bold;
 }
@@ -64,7 +64,7 @@ h2 {
     font-weight: normal;
 }
 
-#oscillator-type {
+#waveform-type {
     min-width: 180px;
     padding: 12px 40px 12px 15px;
     border: 2px solid #7048bd;
@@ -78,16 +78,16 @@ h2 {
     transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-#oscillator-type:hover {
+#waveform-type:hover {
     border-color: #a47aff;
 }
 
-#oscillator-type:focus {
+#waveform-type:focus {
     border-color: #c7aaff;
     box-shadow: 0 0 0 3px rgba(164, 122, 255, 0.2);
 }
 
-#oscillator-type option {
+#waveform-type option {
     background-color: #222235;
     color: #eeeeff;
 }
@@ -163,12 +163,12 @@ h2 {
     body {
         padding: 12px;
     }
-    .oscillator-section {
+    .waveform-section {
         flex-direction: column;
         align-items: stretch;
         gap: 15px;
     }
-    #oscillator-type {
+    #waveform-type {
         width: 100%;
     }
     .keyboard {
