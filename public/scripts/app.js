@@ -21,6 +21,8 @@ let masterGain = null;
 // UI ELEMENTS
 let volumeSlider;
 let volumeValue;
+let oscillatorTypeSelect;
+let oscillatorType = "sine";
 let playingNotes;
 let pianoKeys;
 
@@ -31,11 +33,16 @@ function initApp() {
     // Get DOM elements
     volumeSlider = document.getElementById("master-volume");
     volumeValue = document.getElementById("volume-value");
+
+    oscillatorTypeSelect = document.getElementById("oscillator-type");
+    oscillatorType = oscillatorTypeSelect.value;
+
     playingNotes = document.getElementById("playing-notes");
     pianoKeys = document.querySelectorAll(".piano-key");
 
     // Register event listeners
     initVolumeControls();
+    initOscillatorTypeSelect();
     initKeyboardControls();
     initPointerControls();
     initWindowEvents();
@@ -73,7 +80,7 @@ async function playNote(key) {
     const oscillator = audioContext.createOscillator();
     const gain = audioContext.createGain();
 
-    oscillator.type = "sine";
+    oscillator.type = oscillatorType;
     oscillator.frequency.value = note.frequency;
 
     oscillator.connect(gain);
@@ -167,6 +174,18 @@ function initVolumeControls() {
         }
 
         volumeValue.textContent = `${volumeSlider.value}%`;
+    });
+}
+
+function initOscillatorTypeSelect() {
+    oscillatorType = oscillatorTypeSelect.value;
+
+    oscillatorTypeSelect.addEventListener("change", () => {
+        oscillatorType = oscillatorTypeSelect.value;
+
+        activeOscillators.forEach(active => {
+            active.oscillator.type = oscillatorType;
+        });
     });
 }
 

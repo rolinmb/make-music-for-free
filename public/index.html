@@ -16,12 +16,30 @@
         <h1>make music for free</h1>
 
         <section class="volume-section">
+
             <label for="master-volume">
                 Master Volume:
                 <span id="volume-value">50%</span>
             </label>
 
             <input type="range" id="master-volume" min="0" max="100" value="50">
+
+        </section>
+
+        <section class="oscillator-section">
+
+            <label for="oscillator-type">
+                Oscillator Type:
+                <span id="waveform-value">Sine</span>
+            </label>
+
+            <select id="oscillator-type">
+                <option value="sine" selected>Sine</option>
+                <option value="square">Square</option>
+                <option value="sawtooth">Sawtooth</option>
+                <option value="triangle">Triangle</option>
+            </select>
+
         </section>
 
         <section class="keyboard-section">
