@@ -188,6 +188,41 @@ h2 {
 }
 
 
+/* Metronome section */
+
+.metronome-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+    border: 1px solid #555;
+    border-radius: 10px;
+}
+
+.metronome-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+#bpm-input {
+    width: 80px;
+    padding: 8px;
+    font-size: 18px;
+}
+
+.metronome-controls button {
+    padding: 10px 20px;
+    cursor: pointer;
+}
+
+.metronome-controls button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+
 /* Keyboard */
 
 .keyboard-section {
