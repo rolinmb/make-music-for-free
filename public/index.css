@@ -92,6 +92,34 @@ h2 {
     color: #eeeeff;
 }
 
+#custom-waveform-section {
+    margin-top: 20px;
+    padding: 20px;
+    border: 1px solid #555;
+    border-radius: 10px;
+}
+
+#custom-waveform-section[hidden] {
+    display: none;
+}
+
+.harmonic-controls {
+    display: grid;
+    grid-template-columns: 120px minmax(100px, 1fr);
+    gap: 12px;
+    align-items: center;
+}
+
+.harmonic-controls input {
+    width: 100%;
+}
+
+#reset-waveform {
+    margin-top: 20px;
+    padding: 8px 16px;
+    cursor: pointer;
+}
+
 .keyboard {
     display: grid;
     grid-template-columns: repeat(9, 1fr);

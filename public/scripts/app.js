@@ -25,6 +25,9 @@ let volumeValue;
 let waveformSelect;
 let waveformType = "sine";
 let waveformValue;
+let customWaveformSection;
+let resetWaveformButton;
+let harmonicInputs;
 
 let playingNotes;
 let pianoKeys;
@@ -40,6 +43,9 @@ function initApp() {
     waveformSelect = document.getElementById("waveform-type");
     waveformType = waveformSelect.value;
     waveformValue = document.getElementById("waveform-value");
+    customWaveformSection = document.getElementById("custom-waveform-section");
+    resetWaveformButton = document.getElementById("reset-waveform-button");
+    harmonicInputs = Array.from({ length: 8 }, (_, i) => document.getElementById(`harmonic-${i + 1}`));
 
     playingNotes = document.getElementById("playing-notes");
     pianoKeys = document.querySelectorAll(".piano-key");
@@ -47,6 +53,7 @@ function initApp() {
     // Register event listeners
     initVolumeControls();
     initWaveformSelect();
+    initHarmonicControls();
     initKeyboardControls();
     initPointerControls();
     initWindowEvents();
@@ -84,7 +91,7 @@ async function playNote(key) {
     const oscillator = audioContext.createOscillator();
     const gain = audioContext.createGain();
 
-    oscillator.type = waveformType;
+    applyWaveform(oscillator)
     oscillator.frequency.value = note.frequency;
 
     oscillator.connect(gain);
@@ -132,7 +139,6 @@ function stopNote(key) {
 function updateKeyboard() {
     pianoKeys.forEach(button => {
         const key = button.dataset.key;
-
         button.classList.toggle(
             "active",
             activeOscillators.has(key)
@@ -143,23 +149,18 @@ function updateKeyboard() {
 // UPDATE PLAYING NOTES DISPLAY
 function updatePlayingNotes() {
     playingNotes.innerHTML = "";
-
     if (activeOscillators.size === 0) {
         const message = document.createElement("span");
         message.className = "empty-message";
         message.textContent = "No notes playing";
-
         playingNotes.appendChild(message);
         return;
     }
 
     activeOscillators.forEach((active, key) => {
         const indicator = document.createElement("div");
-
         indicator.className = "note-indicator";
-        indicator.textContent =
-            `${key.toUpperCase()} : ${active.note.name}`;
-
+        indicator.textContent = `${key.toUpperCase()} : ${active.note.name}`;
         playingNotes.appendChild(indicator);
     });
 }
@@ -168,7 +169,6 @@ function updatePlayingNotes() {
 function initVolumeControls() {
     volumeSlider.addEventListener("input", () => {
         const volume = Number(volumeSlider.value) / 100;
-
         if (masterGain) {
             masterGain.gain.setTargetAtTime(
                 volume,
@@ -176,21 +176,71 @@ function initVolumeControls() {
                 0.015
             );
         }
-
         volumeValue.textContent = `${volumeSlider.value}%`;
     });
 }
 
+// OSCILLATOR WAVEFORMS
+function createCustomWaveform(audioCtx) {
+    const real = new Float32Array(9);
+    const imag = new Float32Array(9);
+    harmonicInputs.forEach((input, index) => {
+        imag[index + 1] = Number(input.value);
+    });
+    return audioCtx.createPeriodicWave(real, imag, {
+        disableNormalization: false
+    });
+}
+
+// APPLY WAVEFORM TO OSCILLATOR
+function applyWaveform(oscillator) {
+    if (waveformType === "custom") {
+        oscillator.setPeriodicWave(createCustomWaveform(audioContext));
+    } else {
+        oscillator.type = waveformType;
+    }
+}
+
+// UPDATE ALL ACTIVE OSCILLATORS
+function updateActiveOscillators() {
+    activeOscillators.forEach(active => {
+        applyWaveform(active.oscillator);
+    });
+}
+
+// UPDATE WAVEFORM DISPLAY
+function updateWaveformDisplay() {
+    waveformValue.textContent = waveformType.charAt(0).toUpperCase() + waveformType.slice(1);
+    customWaveformSection.hidden = waveformType !== "custom";
+}
+
+// WAVEFORM SELECT
 function initWaveformSelect() {
     waveformType = waveformSelect.value;
-
     waveformSelect.addEventListener("change", () => {
         waveformType = waveformSelect.value;
+        updateWaveformDisplay();
+        updateActiveOscillators();
+    });
+}
 
-        activeOscillators.forEach(active => {
-            active.oscillator.type = waveformType;
+// HARMONIC CONTROLS
+function initHarmonicControls() {
+    harmonicInputs.forEach(input => {
+        input.addEventListener("input", () => {
+            if (waveformType === "custom") {
+                updateActiveOscillators();
+            }
         });
     });
+
+    resetWaveformButton.addEventListener("click", () => {
+        harmonicInputs.forEach((input, index) => {
+            input.value = index === 0 ? 1 : 0;
+        });
+        updateActiveOscillators();
+    });
+
 }
 
 // COMPUTER KEYBOARD CONTROLS

@@ -38,7 +38,46 @@
                 <option value="square">Square</option>
                 <option value="sawtooth">Sawtooth</option>
                 <option value="triangle">Triangle</option>
+                <option value="custom">Custom</option>
             </select>
+
+            <div id="custom-waveform-section" hidden>
+
+                <h3>Custom Waveform</h3>
+
+                <p>Adjust the harmonic amplitudes to create your own oscillator waveform.</p>
+
+                <div class="harmonic-controls">
+
+                    <label for="harmonic-1">Fundamental</label>
+                    <input type="range" id="harmonic-1" min="-1" max="1" step="0.01" value="1">
+
+                    <label for="harmonic-2">2nd Harmonic</label>
+                    <input type="range" id="harmonic-2" min="-1" max="1" step="0.01" value="0">
+
+                    <label for="harmonic-3">3rd Harmonic</label>
+                    <input type="range" id="harmonic-3" min="-1" max="1" step="0.01" value="0">
+
+                    <label for="harmonic-4">4th Harmonic</label>
+                    <input type="range" id="harmonic-4" min="-1" max="1" step="0.01" value="0">
+
+                    <label for="harmonic-5">5th Harmonic</label>
+                    <input type="range" id="harmonic-5" min="-1" max="1" step="0.01" value="0">
+
+                    <label for="harmonic-6">6th Harmonic</label>
+                    <input type="range" id="harmonic-6" min="-1" max="1" step="0.01" value="0">
+
+                    <label for="harmonic-7">7th Harmonic</label>
+                    <input type="range" id="harmonic-7" min="-1" max="1" step="0.01" value="0">
+
+                    <label for="harmonic-8">8th Harmonic</label>
+                    <input type="range" id="harmonic-8" min="-1" max="1" step="0.01" value="0">
+
+                </div>
+
+                <button type="button" id="reset-waveform-button">Reset Waveform</button>
+
+            </div>
 
         </section>
 
