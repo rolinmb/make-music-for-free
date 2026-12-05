@@ -1,0 +1,309 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 30px;
+    background: #151522;
+    color: #eeeeff;
+    font-family: Arial, sans-serif;
+}
+
+.container {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+}
+
+h1 {
+    grid-column: 1 / -1;
+    text-align: center;
+    margin: 0 0 20px;
+}
+
+h2 {
+    margin-top: 0;
+    margin-bottom: 20px;
+}
+
+
+/* Main sections */
+
+.volume-section,
+.waveform-section,
+.keyboard-section,
+.playing-section {
+    background: #222235;
+    padding: 20px;
+    border-radius: 12px;
+    min-width: 0;
+}
+
+
+/* Master volume */
+
+.volume-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.volume-section label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    font-weight: bold;
+}
+
+#volume-value {
+    color: #a47aff;
+}
+
+#master-volume {
+    appearance: slider-vertical;
+    -webkit-appearance: slider-vertical;
+    width: 35px;
+    height: 220px;
+    cursor: pointer;
+    accent-color: #a47aff;
+}
+
+
+/* Waveform */
+
+.waveform-section {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 15px;
+}
+
+.waveform-section label {
+    font-size: 16px;
+    font-weight: bold;
+}
+
+#waveform-value {
+    color: #a47aff;
+    margin-left: 8px;
+    font-weight: normal;
+}
+
+#waveform-type {
+    width: 100%;
+    padding: 12px 15px;
+    border: 2px solid #7048bd;
+    border-radius: 8px;
+    background-color: #151522;
+    color: #eeeeff;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    outline: none;
+}
+
+#waveform-type:hover {
+    border-color: #a47aff;
+}
+
+#waveform-type:focus {
+    border-color: #c7aaff;
+    box-shadow: 0 0 0 3px rgba(164, 122, 255, 0.2);
+}
+
+#waveform-type option {
+    background-color: #222235;
+    color: #eeeeff;
+}
+
+
+/* Custom waveform */
+
+#custom-waveform-section {
+    margin-top: 10px;
+    padding: 15px;
+    border: 1px solid #555;
+    border-radius: 10px;
+}
+
+#custom-waveform-section[hidden] {
+    display: none;
+}
+
+#custom-waveform-section h3 {
+    margin-top: 0;
+}
+
+#custom-waveform-section p {
+    color: #aaaabd;
+    font-size: 13px;
+}
+
+
+/* Harmonic sliders */
+
+.harmonic-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: stretch;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 15px 5px;
+}
+
+.harmonic-controls label {
+    display: none;
+}
+
+.harmonic-controls input {
+    appearance: slider-vertical;
+    -webkit-appearance: slider-vertical;
+    width: 25px;
+    height: 150px;
+    flex-shrink: 0;
+    cursor: pointer;
+    accent-color: #a47aff;
+}
+
+
+/* Reset button */
+
+#reset-waveform-button {
+    margin-top: 15px;
+    padding: 10px 15px;
+    border: none;
+    border-radius: 6px;
+    background: #7048bd;
+    color: white;
+    cursor: pointer;
+}
+
+#reset-waveform-button:hover {
+    background: #a47aff;
+}
+
+
+/* Keyboard */
+
+.keyboard-section {
+    grid-column: 1 / -1;
+}
+
+.keyboard {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.piano-key {
+    min-height: 150px;
+    border: 2px solid #aaaabb;
+    border-radius: 8px;
+    background: #eeeeff;
+    color: #222235;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px 5px;
+    cursor: pointer;
+    transition: background 0.08s, transform 0.08s;
+}
+
+.piano-key:hover {
+    background: #d6ccff;
+}
+
+.piano-key.active {
+    background: #a47aff;
+    color: white;
+    border-color: #c7aaff;
+    transform: translateY(5px);
+}
+
+.computer-key {
+    font-size: 22px;
+    font-weight: bold;
+}
+
+.note-name {
+    font-size: 15px;
+    font-weight: bold;
+}
+
+.keyboard-instructions {
+    color: #aaaabd;
+    font-size: 13px;
+    margin-top: 20px;
+}
+
+
+/* Currently playing */
+
+.playing-section {
+    grid-column: 1 / -1;
+}
+
+#playing-notes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-height: 40px;
+}
+
+.note-indicator {
+    background: #7048bd;
+    color: white;
+    border-radius: 8px;
+    padding: 12px 18px;
+    font-weight: bold;
+}
+
+.empty-message {
+    color: #9999aa;
+}
+
+
+/* Tablet */
+
+@media (max-width: 900px) {
+    .container {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .keyboard-section,
+    .playing-section {
+        grid-column: 1 / -1;
+    }
+}
+
+
+/* Mobile */
+
+@media (max-width: 600px) {
+    body {
+        padding: 12px;
+    }
+    .container {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+    h1,
+    .keyboard-section,
+    .playing-section {
+        grid-column: 1;
+    }
+    .keyboard {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .piano-key {
+        min-height: 100px;
+    }
+    #master-volume {
+        height: 160px;
+    }
+}
