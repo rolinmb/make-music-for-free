@@ -66,7 +66,8 @@ h2 {
     color: #a47aff;
 }
 
-#master-volume {
+#master-volume,
+#metronome-volume {
     width: 100%;
     cursor: pointer;
     accent-color: #a47aff;
@@ -76,7 +77,8 @@ h2 {
 /* Vertical sliders for supporting browsers */
 
 @supports (writing-mode: vertical-lr) {
-    #master-volume {
+    #master-volume,
+    #metronome-volume {
         writing-mode: vertical-lr;
         direction: rtl;
         width: 35px;
@@ -95,6 +97,7 @@ h2 {
 
 @-moz-document url-prefix() {
     #master-volume,
+    #metronome-volume,
     .harmonic-controls input {
         writing-mode: horizontal-tb;
         direction: ltr;
@@ -355,7 +358,8 @@ h2 {
     .piano-key {
         min-height: 100px;
     }
-    #master-volume {
+    #master-volume,
+    #metronome-volume {
         height: auto;
     }
 }

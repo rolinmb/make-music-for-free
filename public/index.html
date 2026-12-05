@@ -20,7 +20,7 @@
 
             <label for="master-volume">
                 Master Volume:
-                <span id="volume-value">50%</span>
+                <span id="master-volume-value">50%</span>
             </label>
 
             <input type="range" id="master-volume" min="0" max="100" value="50">
@@ -89,6 +89,13 @@
             <div class="metronome-controls">
 
                 <label for="bpm">BPM</label>
+
+                <label for="metronome-volume">
+                    Metronome Volume:
+                    <span id="metronome-volume-value">50%</span>
+                </label>
+
+                <input type="range" id="metronome-volume" min="0" max="100" value="50">
 
                 <input type="number" id="bpm-input" min="1" max="300" step="1" value="120">
 

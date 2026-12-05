@@ -1,5 +1,6 @@
 "use strict";
 
+// KEYBOARD NOTES MAPPING
 const notes = {
     q: { name: "C4", frequency: 261.63 },
     w: { name: "D4", frequency: 293.66 },
@@ -14,13 +15,16 @@ const notes = {
 
 const activeOscillators = new Map();
 
-// AUDIO
+// MASTER AUDIO CONTEXT
 let masterAudioContext = null;
 let masterGain = null;
 
+// METRONOME GAIN
+let metronomeGain = null;
+
 // UI ELEMENTS
-let volumeSlider;
-let volumeValue;
+let masterVolumeSlider;
+let masterVolumeValue;
 
 let waveformSelect;
 let waveformType = "sine";
@@ -30,6 +34,8 @@ let resetWaveformButton;
 let harmonicInputs;
 
 let bpmInput;
+let metronomeVolumeSlider;
+let metronomeVolumeValue;
 let startMetronomeButton;
 let stopMetronomeButton;
 let metronomeStatus;
@@ -43,8 +49,8 @@ function initApp() {
     console.log("Initializing application...");
 
     // Init relevant DOM element variables
-    volumeSlider = document.getElementById("master-volume");
-    volumeValue = document.getElementById("volume-value");
+    masterVolumeSlider = document.getElementById("master-volume");
+    masterVolumeValue = document.getElementById("master-volume-value");
 
     waveformSelect = document.getElementById("waveform-type");
     waveformType = waveformSelect.value;
@@ -54,6 +60,8 @@ function initApp() {
     harmonicInputs = Array.from({ length: 8 }, (_, i) => document.getElementById(`harmonic-${i + 1}`));
 
     bpmInput = document.getElementById("bpm-input");
+    metronomeVolumeSlider = document.getElementById("metronome-volume");
+    metronomeVolumeValue = document.getElementById("metronome-volume-value");
     startMetronomeButton = document.getElementById("metronome-start-button");
     stopMetronomeButton = document.getElementById("metronome-stop-button");
     metronomeStatus = document.getElementById("metronome-status");
@@ -82,6 +90,10 @@ function initAudio() {
     masterGain = masterAudioContext.createGain();
     masterGain.gain.value = 0.5;
     masterGain.connect(masterAudioContext.destination);
+
+    metronomeGain = masterAudioContext.createGain();
+    metronomeGain.gain.value = 0.8;
+    metronomeGain.connect(masterGain);
 }
 
 // PLAY NOTE
@@ -168,16 +180,28 @@ function updatePlayingNotes() {
 
 // MASTER VOLUME CONTROLS
 function initVolumeControls() {
-    volumeSlider.addEventListener("input", () => {
-        const volume = Number(volumeSlider.value) / 100;
+    masterVolumeSlider.addEventListener("input", () => {
+        const masterVolume = Number(masterVolumeSlider.value) / 100;
         if (masterGain) {
             masterGain.gain.setTargetAtTime(
-                volume,
+                masterVolume,
                 masterAudioContext.currentTime,
                 0.015
             );
         }
-        volumeValue.textContent = `${volumeSlider.value}%`;
+        masterVolumeValue.textContent = `${masterVolumeSlider.value}%`;
+    });
+
+    metronomeVolumeSlider.addEventListener("input", () => {
+        const metronomeVolume = Number(metronomeVolumeSlider.value) / 100;
+        if (masterGain && metronomeGain) {
+            metronomeGain.gain.setTargetAtTime(
+                metronomeVolume,
+                masterAudioContext.currentTime,
+                0.015
+            );
+        }
+        metronomeVolumeValue.textContent = `${metronomeVolumeSlider.value}%`;
     });
 }
 
@@ -254,29 +278,29 @@ function initMetronome() {
 
 // METRONOME CLICK GENERATION
 function playClick() {
-    const metronomeOscillator = masterAudioContext.createOscillator();
-    const metronomeGain = masterAudioContext.createGain();
-    metronomeOscillator.type = "sine";
-    metronomeOscillator.frequency.value = 1000;
+    const clickOscillator = masterAudioContext.createOscillator();
+    const clickGain = masterAudioContext.createGain();
+
+    clickOscillator.type = "sine";
+    clickOscillator.frequency.value = 1000;
 
     const now = masterAudioContext.currentTime;
 
-    metronomeGain.gain.setValueAtTime(0.8, now);
-
-    metronomeGain.gain.exponentialRampToValueAtTime(
+    clickGain.gain.setValueAtTime(0.8, now);
+    clickGain.gain.exponentialRampToValueAtTime(
         0.001,
         now + 0.03
     );
 
-    metronomeOscillator.connect(metronomeGain);
-    metronomeGain.connect(masterGain);
+    clickOscillator.connect(clickGain);
+    clickGain.connect(metronomeGain);
 
-    metronomeOscillator.start(now);
-    metronomeOscillator.stop(now + 0.03);
+    clickOscillator.start(now);
+    clickOscillator.stop(now + 0.03);
 
-    metronomeOscillator.onended = () => {
-        metronomeOscillator.disconnect();
-        metronomeGain.disconnect();
+    clickOscillator.onended = () => {
+        clickOscillator.disconnect();
+        clickGain.disconnect();
     };
 }
 

@@ -67,7 +67,8 @@ h2 {
 
 /* Vertical slider styling */
 
-#master-volume {
+#master-volume,
+#metronome-volume {
     writing-mode: vertical-lr;
     direction: rtl;
     width: 35px;
@@ -341,7 +342,8 @@ h2 {
     .piano-key {
         min-height: 100px;
     }
-    #master-volume {
+    #master-volume,
+    #metronome-volume {
         height: 160px;
     }
 }
