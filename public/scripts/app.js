@@ -97,7 +97,7 @@ function initAudio() {
 
     metronomeGain = masterAudioContext.createGain();
     metronomeGain.gain.value = 0.8;
-    metronomeGain.connect(masterGain);
+    metronomeGain.connect(masterAudioContext.destination);
 }
 
 // PLAY NOTE
