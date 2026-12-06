@@ -22,6 +22,12 @@ let masterGain = null;
 // METRONOME GAIN
 let metronomeGain = null;
 
+// AUDIO RECORDING
+let recordingDestination = null;
+let mediaRecorder = null;
+let recordedChunks = [];
+let recordingUrl = null;
+
 // UI ELEMENTS
 let masterVolumeSlider;
 let masterVolumeValue;
@@ -78,6 +84,7 @@ function initApp() {
     initWaveformSelect();
     initHarmonicControls();
     initMetronome();
+    initRecording();
     initKeyboardControls();
     initPointerControls();
     initWindowEvents();
@@ -98,6 +105,9 @@ function initAudio() {
     metronomeGain = masterAudioContext.createGain();
     metronomeGain.gain.value = 0.8;
     metronomeGain.connect(masterAudioContext.destination);
+
+    recordingDestination = masterAudioContext.createMediaStreamDestination();
+    masterGain.connect(recordingDestination);
 }
 
 // PLAY NOTE
@@ -351,6 +361,109 @@ function stopMetronome() {
     metronomeStatus.textContent = "Stopped";
 }
 
+// RECORDING INITIALIZATION
+function initRecording() {
+    document.getElementById("record-button")
+        .addEventListener("click", startRecording);
+
+    document.getElementById("stop-recording-button")
+        .addEventListener("click", stopRecording);
+}
+
+// START RECORDING
+async function startRecording() {
+    initAudio();
+
+    if (masterAudioContext.state === "suspended") {
+        await masterAudioContext.resume();
+    }
+
+    if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        return;
+    }
+
+    recordedChunks = [];
+
+    const mimeTypes = [
+        "audio/webm;codecs=opus",
+        "audio/ogg;codecs=opus",
+        "audio/mp4"
+    ];
+
+    const mimeType = mimeTypes.find(type =>
+        MediaRecorder.isTypeSupported(type)
+    );
+
+    if (!mimeType) {
+        document.getElementById("recording-status").textContent =
+            "Recording format not supported.";
+        return;
+    }
+
+    mediaRecorder = new MediaRecorder(
+        recordingDestination.stream, { mimeType }
+    );
+
+    mediaRecorder.ondataavailable = event => {
+        if (event.data.size > 0) {
+            recordedChunks.push(event.data);
+        }
+    };
+
+    mediaRecorder.onstop = saveRecording;
+
+    mediaRecorder.start();
+
+    document.getElementById("record-button").disabled = true;
+    document.getElementById("stop-recording-button").disabled = false;
+    document.getElementById("recording-download").hidden = true;
+
+    document.getElementById("recording-status").textContent =
+        "Recording keyboard...";
+}
+
+// STOP RECORDING
+function stopRecording() {
+    if (!mediaRecorder || mediaRecorder.state !== "recording") {
+        return;
+    }
+
+    mediaRecorder.stop();
+
+    document.getElementById("record-button").disabled = false;
+    document.getElementById("stop-recording-button").disabled = true;
+
+    document.getElementById("recording-status").textContent = "Processing recording...";
+}
+
+// SAVE RECORDING
+function saveRecording() {
+    const blob = new Blob(recordedChunks, {
+        type: mediaRecorder.mimeType
+    });
+
+    if (recordingUrl) {
+        URL.revokeObjectURL(recordingUrl);
+    }
+
+    recordingUrl = URL.createObjectURL(blob);
+
+    const extension = mediaRecorder.mimeType.includes("ogg") ?
+        "ogg" :
+        mediaRecorder.mimeType.includes("mp4") ?
+        "m4a" :
+        "webm";
+
+    const download = document.getElementById("recording-download");
+
+    download.href = recordingUrl;
+    download.download = `keyboard-recording.${extension}`;
+    download.hidden = false;
+
+    document.getElementById("recording-status").textContent =
+        "Recording complete.";
+}
+
 // COMPUTER KEYBOARD CONTROLS
 function initKeyboardControls() {
     document.addEventListener("keydown", event => {
@@ -401,6 +514,7 @@ function initWindowEvents() {
     });
 }
 
+// Browser-Specific Stylesheet Selection
 function determineStylesheet() {
     const uAgent = navigator.userAgent;
     let style = "./styles/horizontal_index.css";
