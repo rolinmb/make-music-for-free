@@ -472,6 +472,15 @@ async function startRecording() {
         saveRecording();
     }
 
+    mediaRecorder.onerror = event => {
+        recordingStatus.textContent = "Recording error.";
+        console.error("MediaRecorder error:", event.error);
+
+        startRecordingButton.disabled = false;
+        stopRecordingButton.disabled = true;
+        recordingFormatSelect.disabled = false;
+    };
+
     mediaRecorder.start();
 
     startRecordingButton.disabled = true;
@@ -564,7 +573,7 @@ function initWindowEvents() {
     });
 }
 
-// Browser-Specific Stylesheet Selection
+// BROWSER-SPECIFIC STYLESHEET DELIVERY
 function determineStylesheet() {
     const uAgent = navigator.userAgent;
     let style = "./styles/horizontal_index.css";
