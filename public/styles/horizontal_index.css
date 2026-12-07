@@ -249,6 +249,38 @@ h2 {
     cursor: not-allowed;
 }
 
+.recording-section {
+    background: #222235;
+    padding: 25px;
+    border-radius: 12px;
+    margin-bottom: 25px;
+}
+
+.recording-section button {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    background: #7048bd;
+    color: white;
+    cursor: pointer;
+    margin-right: 8px;
+}
+
+.recording-section button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#recording-download {
+    display: inline-block;
+    color: #c7aaff;
+    margin-top: 10px;
+}
+
+#recording-download[hidden] {
+    display: none;
+}
+
 
 /* Keyboard */
 
