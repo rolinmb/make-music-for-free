@@ -27,11 +27,19 @@ let recordingDestination = null;
 let mediaRecorder = null;
 let recordedChunks = [];
 let recordingUrl = null;
+let recordingFormatSelect;
+let startRecordingButton;
+let stopRecordingButton;
+let recordingDownload;
+let recordingStatus;
+let availableRecordingFormats = [];
+let activeRecordingFormat = null;
 
-// UI ELEMENTS
+// MASTER GAIN ELEMENTS
 let masterVolumeSlider;
 let masterVolumeValue;
 
+// CUSTOM WAVEFORM ELEMENTS
 let waveformSelect;
 let waveformType = "sine";
 let waveformValue;
@@ -39,6 +47,7 @@ let customWaveformSection;
 let resetWaveformButton;
 let harmonicInputs;
 
+// METRONOME ELEMENTS
 let bpmInput;
 let metronomeVolumeSlider;
 let metronomeVolumeValue;
@@ -47,6 +56,7 @@ let stopMetronomeButton;
 let metronomeStatus;
 let metronomeInterval = null;
 
+// KEYBOARD ELEMENTS
 let playingNotes;
 let pianoKeys;
 
@@ -76,6 +86,12 @@ function initApp() {
     stopMetronomeButton = document.getElementById("metronome-stop-button");
     metronomeStatus = document.getElementById("metronome-status");
 
+    recordingFormatSelect = document.getElementById("recording-formats");
+    startRecordingButton = document.getElementById("start-recording-button");
+    stopRecordingButton = document.getElementById("stop-recording-button");
+    recordingDownload = document.getElementById("recording-download");
+    recordingStatus = document.getElementById("recording-status");
+
     playingNotes = document.getElementById("playing-notes");
     pianoKeys = document.querySelectorAll(".piano-key");
 
@@ -84,6 +100,7 @@ function initApp() {
     initWaveformSelect();
     initHarmonicControls();
     initMetronome();
+    initRecordingFormats();
     initRecording();
     initKeyboardControls();
     initPointerControls();
@@ -361,13 +378,60 @@ function stopMetronome() {
     metronomeStatus.textContent = "Stopped";
 }
 
+// AVAILABLE RECORDING FORMATS DETECTION INITILIZATION
+function initRecordingFormats() {
+    availableRecordingFormats = [];
+
+    if (typeof MediaRecorder === "undefined") {
+        recordingFormatSelect.innerHTML =
+            '<option value="">Recording is not supported</option>';
+        recordingFormatSelect.disabled = true;
+        return;
+    }
+
+    const formats = [{
+            value: "ogg",
+            label: "Ogg (.ogg)",
+            mimeType: "audio/ogg;codecs=opus",
+            extension: "ogg"
+        },
+        {
+            value: "m4a",
+            label: "M4A (.m4a)",
+            mimeType: "audio/mp4;codecs=mp4a.40.2",
+            extension: "m4a"
+        }
+    ];
+
+    availableRecordingFormats = formats.filter(format =>
+        MediaRecorder.isTypeSupported(format.mimeType)
+    );
+
+    recordingFormatSelect.innerHTML = "";
+
+    if (availableRecordingFormats.length === 0) {
+        recordingFormatSelect.innerHTML =
+            '<option value="">No supported recording formats</option>';
+        recordingFormatSelect.disabled = true;
+        return;
+    }
+
+    availableRecordingFormats.forEach(format => {
+        const option = document.createElement("option");
+
+        option.value = format.value;
+        option.textContent = format.label;
+
+        recordingFormatSelect.appendChild(option);
+    });
+
+    recordingFormatSelect.disabled = false;
+}
+
 // RECORDING INITIALIZATION
 function initRecording() {
-    document.getElementById("record-button")
-        .addEventListener("click", startRecording);
-
-    document.getElementById("stop-recording-button")
-        .addEventListener("click", stopRecording);
+    startRecordingButton.addEventListener("click", startRecording);
+    stopRecordingButton.addEventListener("click", stopRecording);
 }
 
 // START RECORDING
@@ -378,30 +442,24 @@ async function startRecording() {
         await masterAudioContext.resume();
     }
 
+    const selectedFormat = availableRecordingFormats.find(
+        format => format.value === recordingFormatSelect.value
+    );
+
+    if (!selectedFormat) {
+        recordingStatus.textContent = "No supported recording format selected or there are no supported recording formats available.";
+        return;
+    }
+
     if (mediaRecorder && mediaRecorder.state !== "inactive") {
         return;
     }
 
+    activeRecordingFormat = selectedFormat;
     recordedChunks = [];
 
-    const mimeTypes = [
-        "audio/webm;codecs=opus",
-        "audio/ogg;codecs=opus",
-        "audio/mp4"
-    ];
-
-    const mimeType = mimeTypes.find(type =>
-        MediaRecorder.isTypeSupported(type)
-    );
-
-    if (!mimeType) {
-        document.getElementById("recording-status").textContent =
-            "Recording format not supported.";
-        return;
-    }
-
     mediaRecorder = new MediaRecorder(
-        recordingDestination.stream, { mimeType }
+        recordingDestination.stream, { mimeType: activeRecordingFormat.mimeType }
     );
 
     mediaRecorder.ondataavailable = event => {
@@ -410,16 +468,17 @@ async function startRecording() {
         }
     };
 
-    mediaRecorder.onstop = saveRecording;
+    mediaRecorder.onstop = () => {
+        saveRecording();
+    }
 
     mediaRecorder.start();
 
-    document.getElementById("record-button").disabled = true;
-    document.getElementById("stop-recording-button").disabled = false;
-    document.getElementById("recording-download").hidden = true;
+    startRecordingButton.disabled = true;
+    stopRecordingButton.disabled = false;
+    recordingDownload.hidden = true;
 
-    document.getElementById("recording-status").textContent =
-        "Recording keyboard...";
+    document.getElementById("recording-status").textContent = `Recording (${activeRecordingFormat.extension.toUpperCase()})`;
 }
 
 // STOP RECORDING
@@ -430,16 +489,16 @@ function stopRecording() {
 
     mediaRecorder.stop();
 
-    document.getElementById("record-button").disabled = false;
-    document.getElementById("stop-recording-button").disabled = true;
+    startRecordingButton.disabled = false;
+    stopRecordingButton.disabled = true;
 
-    document.getElementById("recording-status").textContent = "Processing recording...";
+    recordingStatus.textContent = "Processing recording...";
 }
 
 // SAVE RECORDING
 function saveRecording() {
     const blob = new Blob(recordedChunks, {
-        type: mediaRecorder.mimeType
+        type: activeRecordingFormat.mimeType
     });
 
     if (recordingUrl) {
@@ -448,20 +507,11 @@ function saveRecording() {
 
     recordingUrl = URL.createObjectURL(blob);
 
-    const extension = mediaRecorder.mimeType.includes("ogg") ?
-        "ogg" :
-        mediaRecorder.mimeType.includes("mp4") ?
-        "m4a" :
-        "webm";
+    recordingDownload.href = recordingUrl;
+    recordingDownload.download = `recording.${activeRecordingFormat.extension}`;
+    recordingDownload.hidden = false;
 
-    const download = document.getElementById("recording-download");
-
-    download.href = recordingUrl;
-    download.download = `keyboard-recording.${extension}`;
-    download.hidden = false;
-
-    document.getElementById("recording-status").textContent =
-        "Recording complete.";
+    recordingStatus.textContent = "Recording ready to download.";
 }
 
 // COMPUTER KEYBOARD CONTROLS
