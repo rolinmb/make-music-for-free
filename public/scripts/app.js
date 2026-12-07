@@ -64,8 +64,6 @@ let pianoKeys;
 function initApp() {
     console.log("Initializing application...");
 
-    determineStylesheet();
-
     // Init relevant DOM element variables
     masterVolumeSlider = document.getElementById("master-volume");
     masterVolumeValue = document.getElementById("master-volume-value");
@@ -571,17 +569,6 @@ function initWindowEvents() {
             stopNote(key);
         }
     });
-}
-
-// BROWSER-SPECIFIC STYLESHEET DELIVERY
-function determineStylesheet() {
-    const uAgent = navigator.userAgent;
-    let style = "./styles/horizontal_index.css";
-
-    if (uAgent.includes("Chrome/") || uAgent.includes("Edg/") || uAgent.includes("Safari/")) {
-        style = "./styles/vertical_index.css"
-    }
-    document.getElementById("stylesheet").href = style;
 }
 
 // WAIT FOR DOM
