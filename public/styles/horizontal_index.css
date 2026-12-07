@@ -36,7 +36,8 @@ h2 {
 .waveform-section,
 .keyboard-section,
 .playing-section,
-.metronome-section {
+.metronome-section,
+.recording-section {
     background: #222235;
     padding: 25px;
     border-radius: 12px;
@@ -61,8 +62,9 @@ h2 {
     font-weight: bold;
 }
 
-#volume-value,
-#waveform-value {
+#master-volume-value,
+#waveform-value,
+#metronome-volume-value {
     color: #a47aff;
 }
 
@@ -78,15 +80,17 @@ h2 {
 
 @supports (writing-mode: vertical-lr) {
     #master-volume,
-    #metronome-volume {
+    #metronome-volume,
+    .harmonic-controls input[type="range"] {
         writing-mode: vertical-lr;
         direction: rtl;
+    }
+    #master-volume,
+    #metronome-volume {
         width: 35px;
         height: 220px;
     }
-    .harmonic-controls input {
-        writing-mode: vertical-lr;
-        direction: rtl;
+    .harmonic-controls input[type="range"] {
         width: 30px;
         height: 150px;
     }
@@ -98,7 +102,7 @@ h2 {
 @-moz-document url-prefix() {
     #master-volume,
     #metronome-volume,
-    .harmonic-controls input {
+    .harmonic-controls input[type="range"] {
         writing-mode: horizontal-tb;
         direction: ltr;
         width: 100%;
@@ -199,7 +203,7 @@ h2 {
 }
 
 
-/* Reset button */
+/* Reset waveform button */
 
 #reset-waveform-button {
     margin-top: 15px;
@@ -216,7 +220,7 @@ h2 {
 }
 
 
-/* Metronome */
+/* Metronome section */
 
 .metronome-section {
     display: flex;
@@ -249,11 +253,13 @@ h2 {
     cursor: not-allowed;
 }
 
+
+/* Recording section*/
+
 .recording-section {
     background: #222235;
     padding: 25px;
     border-radius: 12px;
-    margin-bottom: 25px;
 }
 
 .recording-section button {
@@ -380,11 +386,17 @@ h2 {
 }
 
 @media (max-width: 600px) {
+    .container {
+        grid-template-columns: 1fr;
+    }
     .waveform-section,
     .metronome-section,
     .keyboard-section,
     .playing-section {
         grid-column: 1;
+    }
+    .keyboard {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
     .harmonic-controls {
         grid-template-columns: repeat(2, minmax(0, 1fr));
