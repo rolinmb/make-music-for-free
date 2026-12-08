@@ -35,6 +35,7 @@ h2 {
 .volume-section,
 .waveform-section,
 .keyboard-section,
+.fx-section,
 .playing-section,
 .metronome-section,
 .recording-section {
@@ -48,9 +49,7 @@ h2 {
 /* Master volume */
 
 .volume-section {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+    grid-column: span 1;
 }
 
 .volume-section label {
@@ -114,10 +113,6 @@ h2 {
 /* Waveform */
 
 .waveform-section {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 15px;
     grid-column: span 2;
 }
 
@@ -220,14 +215,17 @@ h2 {
 }
 
 
+/* FX section*/
+
+.fx-section {
+    grid-column: span 1;
+}
+
+
 /* Metronome section */
 
 .metronome-section {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    border: 1px solid #555;
-    grid-column: span 1;
+    grid-column: span 2;
 }
 
 .metronome-controls {
@@ -257,9 +255,7 @@ h2 {
 /* Recording section*/
 
 .recording-section {
-    background: #222235;
-    padding: 25px;
-    border-radius: 12px;
+    grid-column: span 2;
 }
 
 .recording-section button {
