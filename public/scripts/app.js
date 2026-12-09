@@ -14,6 +14,7 @@ const notes = {
 };
 
 const activeOscillators = new Map();
+const activeKeys = new Set();
 
 // MASTER AUDIO CONTEXT
 let masterAudioContext = null;
@@ -21,6 +22,7 @@ let masterGain = null;
 
 // METRONOME GAIN
 let metronomeGain = null;
+let isStartingMetronome = false;
 
 // AUDIO RECORDING
 let recordingDestination = null;
@@ -34,6 +36,28 @@ let recordingDownload;
 let recordingStatus;
 let availableRecordingFormats = [];
 let activeRecordingFormat = null;
+let isStartingRecording = false;
+
+const DEFAULT_FORMATS = [{
+        value: "ogg",
+        label: "Ogg (.ogg)",
+        mimeType: "audio/ogg;codecs=opus",
+        extension: "ogg"
+    },
+    {
+        value: "m4a",
+        label: "M4A (.m4a)",
+        mimeType: "audio/mp4;codecs=mp4a.40.2",
+        extension: "m4a"
+    }
+];
+
+const WAV_FORMAT = {
+    value: "wav",
+    label: "WAV (.wav)",
+    mimeType: "audio/wav",
+    extension: "wav"
+};
 
 // MASTER GAIN ELEMENTS
 let masterVolumeSlider;
@@ -128,6 +152,7 @@ function initAudio() {
 // PLAY NOTE
 async function playNote(key) {
     key = key.toLowerCase();
+
     if (!notes[key] || activeOscillators.has(key)) {
         return;
     }
@@ -136,6 +161,10 @@ async function playNote(key) {
 
     if (masterAudioContext.state === "suspended") {
         await masterAudioContext.resume();
+    }
+
+    if (!activeKeys.has(key) || activeOscillators.has(key)) {
+        return;
     }
 
     const note = notes[key];
@@ -165,13 +194,19 @@ async function playNote(key) {
 // STOP NOTE
 function stopNote(key) {
     key = key.toLowerCase();
+
     const active = activeOscillators.get(key);
-    if (!active) return;
+
+    if (!active) { return; }
+
     const now = masterAudioContext.currentTime;
+
     active.gain.gain.cancelScheduledValues(now);
     active.gain.gain.setTargetAtTime(0, now, 0.015);
     active.oscillator.stop(now + 0.08);
+
     activeOscillators.delete(key);
+
     updateKeyboard();
     updatePlayingNotes();
 }
@@ -338,32 +373,51 @@ async function startMetronome() {
     const bpm = Number(bpmInput.value);
 
     if (!Number.isInteger(bpm) || bpm < 1 || bpm > 300) {
-        metronomeStatus.textContent = "Enter a BPM between 1 and 300.";
+        metronomeStatus.textContent =
+            "Enter a BPM between 1 and 300.";
         return;
     }
 
-    if (metronomeInterval !== null) {
+    if (metronomeInterval !== null || isStartingMetronome) {
         return;
     }
 
-    initAudio();
-
-    if (masterAudioContext.state === "suspended") {
-        await masterAudioContext.resume();
-    }
-
-    const interval = 60000 / bpm;
-
-    playClick();
-
-    metronomeInterval = setInterval(() => {
-        playClick();
-    }, interval);
-
+    isStartingMetronome = true;
     startMetronomeButton.disabled = true;
-    stopMetronomeButton.disabled = false;
-    bpmInput.disabled = true;
-    metronomeStatus.textContent = `Playing at ${bpm} BPM`;
+
+    try {
+        initAudio();
+
+        if (masterAudioContext.state === "suspended") {
+            await masterAudioContext.resume();
+        }
+
+        const interval = 60000 / bpm;
+
+        playClick();
+
+        metronomeInterval = setInterval(() => {
+            playClick();
+        }, interval);
+
+        stopMetronomeButton.disabled = false;
+        bpmInput.disabled = true;
+
+        metronomeStatus.textContent = `Playing at ${bpm} BPM`;
+
+    } catch (error) {
+        metronomeStatus.textContent =
+            "Unable to start the metronome.";
+
+        console.error("Metronome startup error:", error);
+
+        startMetronomeButton.disabled = false;
+        stopMetronomeButton.disabled = true;
+        bpmInput.disabled = false;
+
+    } finally {
+        isStartingMetronome = false;
+    }
 }
 
 // STOP METRONOME
@@ -387,21 +441,7 @@ function initRecordingFormats() {
         return;
     }
 
-    const formats = [{
-            value: "ogg",
-            label: "Ogg (.ogg)",
-            mimeType: "audio/ogg;codecs=opus",
-            extension: "ogg"
-        },
-        {
-            value: "m4a",
-            label: "M4A (.m4a)",
-            mimeType: "audio/mp4;codecs=mp4a.40.2",
-            extension: "m4a"
-        }
-    ];
-
-    availableRecordingFormats = formats.filter(format =>
+    availableRecordingFormats = DEFAULT_FORMATS.filter(format =>
         MediaRecorder.isTypeSupported(format.mimeType)
     );
 
@@ -413,6 +453,8 @@ function initRecordingFormats() {
         recordingFormatSelect.disabled = true;
         return;
     }
+
+    availableRecordingFormats.push(WAV_FORMAT);
 
     availableRecordingFormats.forEach(format => {
         const option = document.createElement("option");
@@ -434,58 +476,92 @@ function initRecording() {
 
 // START RECORDING
 async function startRecording() {
-    initAudio();
+    if (isStartingRecording) { return; }
 
-    if (masterAudioContext.state === "suspended") {
-        await masterAudioContext.resume();
-    }
+    if (mediaRecorder && mediaRecorder.state !== "inactive") { return; }
 
-    const selectedFormat = availableRecordingFormats.find(
-        format => format.value === recordingFormatSelect.value
-    );
+    isStartingRecording = true;
 
-    if (!selectedFormat) {
-        recordingStatus.textContent = "No supported recording format selected or there are no supported recording formats available.";
-        return;
-    }
+    try {
+        initAudio();
 
-    if (mediaRecorder && mediaRecorder.state !== "inactive") {
-        return;
-    }
-
-    activeRecordingFormat = selectedFormat;
-    recordedChunks = [];
-
-    mediaRecorder = new MediaRecorder(
-        recordingDestination.stream, { mimeType: activeRecordingFormat.mimeType }
-    );
-
-    mediaRecorder.ondataavailable = event => {
-        if (event.data.size > 0) {
-            recordedChunks.push(event.data);
+        if (masterAudioContext.state === "suspended") {
+            await masterAudioContext.resume();
         }
-    };
 
-    mediaRecorder.onstop = () => {
-        saveRecording();
-    }
+        const selectedFormat = availableRecordingFormats.find(
+            format => format.value === recordingFormatSelect.value
+        );
 
-    mediaRecorder.onerror = event => {
-        recordingStatus.textContent = "Recording error.";
-        console.error("MediaRecorder error:", event.error);
+        if (!selectedFormat) {
+            recordingStatus.textContent = "No supported recording format selected or there are no supported recording formats available.";
+            return;
+        }
+
+        activeRecordingFormat = selectedFormat;
+        recordedChunks = [];
+
+        const finalRecordingFormat = activeRecordingFormat.value === "wav" ?
+            availableRecordingFormats.find(format => format.value !== "wav") :
+            activeRecordingFormat;
+
+        if (!finalRecordingFormat) {
+            recordingStatus.textContent = "No supported recording format selected or there are no supported recording formats available.";
+            return;
+        }
+
+        recordingFormatSelect.disabled = true;
+
+        mediaRecorder = new MediaRecorder(
+            recordingDestination.stream, { mimeType: finalRecordingFormat.mimeType }
+        );
+
+        mediaRecorder.ondataavailable = event => {
+            if (event.data.size > 0) {
+                recordedChunks.push(event.data);
+            }
+        };
+
+        mediaRecorder.onstop = async() => {
+            try {
+                await saveRecording();
+            } catch (error) {
+                recordingStatus.textContent = "MediaRecorder error while processing recording on stop.";
+                console.error("MediaRecorder error while processing or convertion on recording stop.", error);
+            } finally {
+                recordedChunks = [];
+                startRecordingButton.disabled = false;
+                stopRecordingButton.disabled = true;
+                recordingFormatSelect.disabled = false;
+            }
+        }
+
+        mediaRecorder.onerror = event => {
+            recordingStatus.textContent = "Recording error.";
+            console.error("MediaRecorder error:", event.error);
+
+            startRecordingButton.disabled = false;
+            stopRecordingButton.disabled = true;
+            recordingFormatSelect.disabled = false;
+        };
+
+        mediaRecorder.start();
+
+        startRecordingButton.disabled = true;
+        stopRecordingButton.disabled = false;
+        recordingDownload.hidden = true;
+
+        recordingStatus.textContent = `Recording (${activeRecordingFormat.extension.toUpperCase()})`;
+    } catch (error) {
+        recordingStatus.textContent = "Unable to start recording. Check browser recording support.";
+        console.error("Recording startup error:", error);
 
         startRecordingButton.disabled = false;
         stopRecordingButton.disabled = true;
         recordingFormatSelect.disabled = false;
-    };
-
-    mediaRecorder.start();
-
-    startRecordingButton.disabled = true;
-    stopRecordingButton.disabled = false;
-    recordingDownload.hidden = true;
-
-    document.getElementById("recording-status").textContent = `Recording (${activeRecordingFormat.extension.toUpperCase()})`;
+    } finally {
+        isStartingRecording = false;
+    }
 }
 
 // STOP RECORDING
@@ -496,17 +572,43 @@ function stopRecording() {
 
     mediaRecorder.stop();
 
-    startRecordingButton.disabled = false;
     stopRecordingButton.disabled = true;
 
     recordingStatus.textContent = "Processing recording...";
 }
 
 // SAVE RECORDING
-function saveRecording() {
-    const blob = new Blob(recordedChunks, {
-        type: activeRecordingFormat.mimeType
-    });
+async function saveRecording() {
+    if (recordedChunks.length === 0) {
+        throw new Error("saveRecording couldn't start because MediaRecorder recorded no data.");
+    }
+
+    let blob;
+
+    if (activeRecordingFormat.value === "wav") {
+
+        // Combine MediaRecorder chunks
+        const audioBlob = new Blob(recordedChunks, {
+            type: mediaRecorder.mimeType
+        });
+
+        // Convert Blob into ArrayBuffer
+        const arrayBuffer = await audioBlob.arrayBuffer();
+
+        // Decode into PCM AudioBuffer
+        const audioBuffer = await masterAudioContext.decodeAudioData(arrayBuffer);
+
+        // Convert AudioBuffer into WAV Blob
+        blob = bufferToWav(audioBuffer);
+
+    } else {
+
+        // Save original MediaRecorder chunks
+        blob = new Blob(recordedChunks, {
+            type: activeRecordingFormat.mimeType
+        });
+
+    }
 
     if (recordingUrl) {
         URL.revokeObjectURL(recordingUrl);
@@ -521,14 +623,91 @@ function saveRecording() {
     recordingStatus.textContent = "Recording ready to download.";
 }
 
+function bufferToWav(buffer) {
+    let numOfChan = buffer.numberOfChannels;
+    let length = buffer.length * numOfChan * 2 + 44;
+    let buffer2 = new ArrayBuffer(length);
+    let view = new DataView(buffer2);
+    let channels = [];
+    let pos = 0;
+    let offset = 0;
+
+    function setUint16(data) {
+        view.setUint16(pos, data, true);
+        pos += 2;
+    }
+
+    function setUint32(data) {
+        view.setUint32(pos, data, true);
+        pos += 4;
+    }
+
+    setUint32(0x46464952);
+    setUint32(length - 8);
+    setUint32(0x45564157);
+
+    setUint32(0x20746d66);
+    setUint32(16);
+    setUint16(1);
+    setUint16(numOfChan);
+    setUint32(buffer.sampleRate);
+    setUint32(buffer.sampleRate * 2 * numOfChan);
+    setUint16(numOfChan * 2);
+    setUint16(16);
+
+    setUint32(0x61746164);
+    setUint32(length - pos - 4);
+
+    for (let i = 0; i < buffer.numberOfChannels; i++) channels.push(buffer.getChannelData(i));
+
+    while (pos < length) {
+        for (let i = 0; i < numOfChan; i++) {
+            let sample = channels[i][offset];
+
+            if (!Number.isFinite(sample)) {
+                sample = 0;
+            }
+
+            sample = Math.max(-1, Math.min(1, sample));
+            sample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
+            view.setInt16(pos, sample, true);
+            pos += 2;
+        }
+        offset++;
+    }
+
+    return new Blob([buffer2], { type: "audio/wav" });
+}
+
 // COMPUTER KEYBOARD CONTROLS
 function initKeyboardControls() {
     document.addEventListener("keydown", event => {
-        if (event.ctrlKey || event.altKey || event.metaKey) return;
+        // Ignore keyboard shortcuts involving modifier keys
+        if (event.ctrlKey || event.altKey || event.metaKey) {
+            return;
+        }
+
+        // Ignore keyboard input when typing in editable elements
+        if (
+            event.target instanceof Element &&
+            (
+                event.target.closest("input, textarea, select") ||
+                event.target.isContentEditable
+            )
+        ) {
+            return;
+        }
+
         const key = event.key.toLowerCase();
-        if (!notes[key]) return;
+
+        if (!notes[key]) { return; }
+
         event.preventDefault();
-        if (event.repeat) return;
+
+        if (event.repeat) { return; }
+
+        activeKeys.add(key);
+
         playNote(key);
     });
 
@@ -544,7 +723,11 @@ function initPointerControls() {
 
         button.addEventListener("pointerdown", event => {
             event.preventDefault();
+
             button.setPointerCapture(event.pointerId);
+
+            activeKeys.add(key);
+
             playNote(key);
         });
 
@@ -567,6 +750,13 @@ function initWindowEvents() {
     window.addEventListener("blur", () => {
         for (const key of activeOscillators.keys()) {
             stopNote(key);
+        }
+    });
+
+    window.addEventListener("pagehide", () => {
+        if (recordingUrl) {
+            URL.revokeObjectURL(recordingUrl);
+            recordingUrl = null;
         }
     });
 }
