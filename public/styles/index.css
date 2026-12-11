@@ -218,7 +218,103 @@ h2 {
 /* FX section*/
 
 .fx-section {
-    grid-column: span 1;
+    position: relative;
+    overflow: hidden;
+    min-height: 240px;
+    background: #222235;
+    border-radius: 10px;
+    padding: 16px;
+}
+
+.fx-oscillator-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.fx-tab {
+    flex: 1;
+    padding: 10px;
+}
+
+.fx-tab.active {
+    background: #a47aff;
+    color: white;
+}
+
+.fx-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.fx-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    background: #151522;
+    border-radius: 8px;
+}
+
+.fx-item-name {
+    flex: 1;
+    min-width: 0;
+}
+
+.fx-item button {
+    cursor: pointer;
+}
+
+.fx-bypass.active {
+    background: #a47aff;
+    color: white;
+}
+
+.fx-settings-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    padding: 16px;
+    background: rgba(21, 21, 34, 0.98);
+    overflow-y: auto;
+}
+
+.fx-settings-panel {
+    width: 100%;
+    min-height: 100%;
+}
+
+.fx-settings-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid #44445a;
+    margin-bottom: 16px;
+}
+
+.fx-settings-header h3 {
+    margin: 10px 0;
+}
+
+.fx-settings-header button {
+    font-size: 1.5rem;
+    border: none;
+    background: transparent;
+    color: white;
+    cursor: pointer;
+}
+
+.fx-parameter {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+}
+
+.fx-parameter input {
+    width: 100%;
 }
 
 

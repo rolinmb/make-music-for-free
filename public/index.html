@@ -102,11 +102,57 @@
 
         </section>
 
-        <section class="fx-section">
+        <section class="fx-section" id="fx-section">
 
             <h2>FX</h2>
 
+            <div class="fx-oscillator-tabs">
 
+                <button type="button" class="fx-tab active" data-oscillator="0">Oscillator 1</button>
+
+                <button type="button" class="fx-tab" data-oscillator="1">Oscillator 2</button>
+
+                <button type="button" class="fx-tab" data-oscillator="2">Oscillator 3</button>
+
+            </div>
+
+            <div class="fx-racks">
+
+                <div class="fx-rack" data-oscillator="0">
+                    <h3>Oscillator 1 FX</h3>
+                    <div class="fx-list"></div>
+                </div>
+
+                <div class="fx-rack" data-oscillator="1" hidden>
+                    <h3>Oscillator 2 FX</h3>
+                    <div class="fx-list"></div>
+                </div>
+
+                <div class="fx-rack" data-oscillator="2" hidden>
+                    <h3>Oscillator 3 FX</h3>
+                    <div class="fx-list"></div>
+                </div>
+
+            </div>
+
+            <!-- FX settings overlay -->
+            <div class="fx-settings-overlay" id="fx-settings-overlay" hidden>
+
+                <div class="fx-settings-panel">
+
+                    <div class="fx-settings-header">
+
+                        <h3 id="fx-settings-title">Effect Settings</h3>
+
+                        <button type="button" id="close-fx-settings">&times;</button>
+
+                    </div>
+
+                    <div id="fx-settings-content"></div>
+
+                </div>
+
+            </div>
 
         </section>
 
