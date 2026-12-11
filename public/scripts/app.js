@@ -13,12 +13,23 @@ const notes = {
     o: { name: "D5", frequency: 587.33 }
 };
 
+// Default app has one oscillator, but user can use up to 3
+const NUM_OSC_PER_KEY = 3;
+
 const activeOscillators = new Map();
 const activeKeys = new Set();
 
 // MASTER AUDIO CONTEXT
 let masterAudioContext = null;
 let masterGain = null;
+
+let osc1VolumeSlider;
+let osc1VolumeValue;
+let osc2VolumeSlider;
+let osc2VolumeValue;
+let osc3VolumeSlider;
+let osc3VolumeValue;
+let oscillatorGains = {};
 
 // METRONOME GAIN
 let metronomeGain = null;
@@ -92,6 +103,13 @@ function initApp() {
     masterVolumeSlider = document.getElementById("master-volume");
     masterVolumeValue = document.getElementById("master-volume-value");
 
+    osc1VolumeSlider = document.getElementById("oscillator1-volume");
+    osc1VolumeValue = document.getElementById("oscillator1-volume-value");
+    osc2VolumeSlider = document.getElementById("oscillator2-volume");
+    osc2VolumeValue = document.getElementById("oscillator2-volume-value");
+    osc3VolumeSlider = document.getElementById("oscillator3-volume");
+    osc3VolumeValue = document.getElementById("oscillator3-volume-value");
+
     waveformSelect = document.getElementById("waveform-type");
     waveformType = waveformSelect.value;
     waveformValue = document.getElementById("waveform-value");
@@ -137,16 +155,29 @@ function initAudio() {
 
     masterAudioContext = new AudioContext();
 
+    oscillatorGains.osc1 = masterAudioContext.createGain();
+    oscillatorGains.osc2 = masterAudioContext.createGain();
+    oscillatorGains.osc3 = masterAudioContext.createGain();
+
+    oscillatorGains.osc1.gain.value = 0.8;
+    oscillatorGains.osc2.gain.value = 0.0;
+    oscillatorGains.osc3.gain.value = 0.0;
+
     masterGain = masterAudioContext.createGain();
     masterGain.gain.value = 0.5;
+
     masterGain.connect(masterAudioContext.destination);
+
+    recordingDestination = masterAudioContext.createMediaStreamDestination();
+    masterGain.connect(recordingDestination);
 
     metronomeGain = masterAudioContext.createGain();
     metronomeGain.gain.value = 0.8;
     metronomeGain.connect(masterAudioContext.destination);
 
-    recordingDestination = masterAudioContext.createMediaStreamDestination();
-    masterGain.connect(recordingDestination);
+    oscillatorGains.osc1.connect(masterGain);
+    oscillatorGains.osc2.connect(masterGain);
+    oscillatorGains.osc3.connect(masterGain);
 }
 
 // PLAY NOTE
@@ -168,28 +199,42 @@ async function playNote(key) {
     }
 
     const note = notes[key];
-    const oscillator = masterAudioContext.createOscillator();
-    const gain = masterAudioContext.createGain();
 
-    applyWaveform(oscillator)
-    oscillator.frequency.value = note.frequency;
-    oscillator.connect(gain);
-    gain.connect(masterGain);
+    const noteOscillators = [];
+    const noteOscillatorLayers = [
+        oscillatorGains.osc1,
+        oscillatorGains.osc2,
+        oscillatorGains.osc3
+    ];
 
-    const now = masterAudioContext.currentTime;
-    gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(0.3, now + 0.02);
-    oscillator.start(now);
+    for (const layerGain of noteOscillatorLayers) {
+        const osc = masterAudioContext.createOscillator();
 
-    activeOscillators.set(key, {
-        oscillator,
-        gain,
-        note
-    });
+        applyWaveform(osc)
+
+        osc.frequency.value = note.frequency;
+
+        const noteGain = masterAudioContext.createGain();
+
+        osc.connect(noteGain);
+        noteGain.connect(layerGain);
+
+        const now = masterAudioContext.currentTime;
+
+        noteGain.gain.setValueAtTime(0, now);
+        noteGain.gain.linearRampToValueAtTime(0.3, now + 0.02);
+
+        osc.start(now);
+
+        noteOscillators.push({ osc, gain: noteGain });
+    }
+
+    activeOscillators.set(key, noteOscillators);
 
     updateKeyboard();
     updatePlayingNotes();
 }
+
 
 // STOP NOTE
 function stopNote(key) {
@@ -197,13 +242,19 @@ function stopNote(key) {
 
     const active = activeOscillators.get(key);
 
-    if (!active) { return; }
+    if (!active) {
+        return;
+    }
 
     const now = masterAudioContext.currentTime;
 
-    active.gain.gain.cancelScheduledValues(now);
-    active.gain.gain.setTargetAtTime(0, now, 0.015);
-    active.oscillator.stop(now + 0.08);
+    for (const { osc, gain }
+        of active) {
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setTargetAtTime(0, now, 0.015);
+
+        osc.stop(now + 0.08);
+    }
 
     activeOscillators.delete(key);
 
@@ -211,35 +262,19 @@ function stopNote(key) {
     updatePlayingNotes();
 }
 
-// UPDATE KEYBOARD DISPLAY
-function updateKeyboard() {
-    pianoKeys.forEach(button => {
-        const key = button.dataset.key;
-        button.classList.toggle(
-            "active",
-            activeOscillators.has(key)
-        );
-    });
-}
-
-// UPDATE PLAYING NOTES DISPLAY
-function updatePlayingNotes() {
-    playingNotes.innerHTML = "";
-
-    if (activeOscillators.size === 0) {
-        const message = document.createElement("span");
-        message.className = "empty-message";
-        message.textContent = "No notes playing";
-        playingNotes.appendChild(message);
+// SET GAIN VALUE FOR UNIQUE OSCILLATOR
+function setOscillatorVolume(oscillator, volume) {
+    if (!oscillatorGains[oscillator]) {
         return;
     }
 
-    activeOscillators.forEach((active, key) => {
-        const indicator = document.createElement("div");
-        indicator.className = "note-indicator";
-        indicator.textContent = `${key.toUpperCase()} : ${active.note.name}`;
-        playingNotes.appendChild(indicator);
-    });
+    const now = masterAudioContext.currentTime;
+
+    oscillatorGains[oscillator].gain.setTargetAtTime(
+        volume,
+        now,
+        0.015
+    );
 }
 
 // MASTER VOLUME CONTROLS
@@ -256,6 +291,30 @@ function initVolumeControls() {
         masterVolumeValue.textContent = `${masterVolumeSlider.value}%`;
     });
 
+    osc1VolumeSlider.addEventListener("input", (event) => {
+        const volumeValue = Number(osc1VolumeSlider.value) / 100;
+        if (oscillatorGains.osc1) {
+            setOscillatorVolume("osc1", event.target.value / 100);
+        }
+        osc1VolumeValue.textContent = `${osc1VolumeSlider.value}%`
+    });
+
+    osc2VolumeSlider.addEventListener("input", (event) => {
+        const volumeValue = Number(osc2VolumeSlider.value) / 100;
+        if (oscillatorGains.osc2) {
+            setOscillatorVolume("osc2", event.target.value / 100);
+        }
+        osc2VolumeValue.textContent = `${osc2VolumeSlider.value}%`
+    });
+
+    osc3VolumeSlider.addEventListener("input", (event) => {
+        const volumeValue = Number(osc3VolumeSlider.value) / 100;
+        if (oscillatorGains.osc3) {
+            setOscillatorVolume("osc3", event.target.value / 100);
+        }
+        osc3VolumeValue.textContent = `${osc3VolumeSlider.value}%`
+    });
+
     metronomeVolumeSlider.addEventListener("input", () => {
         const metronomeVolume = Number(metronomeVolumeSlider.value) / 100;
         if (masterGain && metronomeGain) {
@@ -267,71 +326,6 @@ function initVolumeControls() {
         }
         metronomeVolumeValue.textContent = `${metronomeVolumeSlider.value}%`;
     });
-}
-
-// OSCILLATOR WAVEFORMS
-function createCustomWaveform(audioCtx) {
-    const real = new Float32Array(9);
-    const imag = new Float32Array(9);
-
-    harmonicInputs.forEach((input, index) => {
-        imag[index + 1] = Number(input.value);
-    });
-
-    return audioCtx.createPeriodicWave(real, imag, {
-        disableNormalization: false
-    });
-}
-
-// APPLY WAVEFORM TO OSCILLATOR
-function applyWaveform(oscillator) {
-    if (waveformType === "custom") {
-        oscillator.setPeriodicWave(createCustomWaveform(masterAudioContext));
-    } else {
-        oscillator.type = waveformType;
-    }
-}
-
-// UPDATE ALL ACTIVE OSCILLATORS
-function updateActiveOscillators() {
-    activeOscillators.forEach(active => {
-        applyWaveform(active.oscillator);
-    });
-}
-
-// UPDATE WAVEFORM DISPLAY
-function updateWaveformDisplay() {
-    waveformValue.textContent = waveformType.charAt(0).toUpperCase() + waveformType.slice(1);
-    customWaveformSection.hidden = waveformType !== "custom";
-}
-
-// WAVEFORM SELECT
-function initWaveformSelect() {
-    waveformType = waveformSelect.value;
-    waveformSelect.addEventListener("change", () => {
-        waveformType = waveformSelect.value;
-        updateWaveformDisplay();
-        updateActiveOscillators();
-    });
-}
-
-// HARMONIC CONTROLS
-function initHarmonicControls() {
-    harmonicInputs.forEach(input => {
-        input.addEventListener("input", () => {
-            if (waveformType === "custom") {
-                updateActiveOscillators();
-            }
-        });
-    });
-
-    resetWaveformButton.addEventListener("click", () => {
-        harmonicInputs.forEach((input, index) => {
-            input.value = index === 0 ? 1 : 0;
-        });
-        updateActiveOscillators();
-    });
-
 }
 
 // METRONOME INIT
@@ -623,6 +617,73 @@ async function saveRecording() {
     recordingStatus.textContent = "Recording ready to download.";
 }
 
+// OSCILLATOR WAVEFORMS
+function createCustomWaveform(audioCtx) {
+    const real = new Float32Array(9);
+    const imag = new Float32Array(9);
+
+    harmonicInputs.forEach((input, index) => {
+        imag[index + 1] = Number(input.value);
+    });
+
+    return audioCtx.createPeriodicWave(real, imag, {
+        disableNormalization: false
+    });
+}
+
+// APPLY WAVEFORM TO OSCILLATOR
+function applyWaveform(oscillator) {
+    if (waveformType === "custom") {
+        oscillator.setPeriodicWave(createCustomWaveform(masterAudioContext));
+    } else {
+        oscillator.type = waveformType;
+    }
+}
+
+// UPDATE ALL ACTIVE OSCILLATORS
+function updateActiveOscillators() {
+    activeOscillators.forEach(active => {
+        active.forEach(({ osc }) => {
+            applyWaveform(osc);
+        });
+    });
+}
+
+// UPDATE WAVEFORM DISPLAY
+function updateWaveformDisplay() {
+    waveformValue.textContent = waveformType.charAt(0).toUpperCase() + waveformType.slice(1);
+    customWaveformSection.hidden = waveformType !== "custom";
+}
+
+// WAVEFORM SELECT
+function initWaveformSelect() {
+    waveformType = waveformSelect.value;
+    waveformSelect.addEventListener("change", () => {
+        waveformType = waveformSelect.value;
+        updateWaveformDisplay();
+        updateActiveOscillators();
+    });
+}
+
+// HARMONIC CONTROLS
+function initHarmonicControls() {
+    harmonicInputs.forEach(input => {
+        input.addEventListener("input", () => {
+            if (waveformType === "custom") {
+                updateActiveOscillators();
+            }
+        });
+    });
+
+    resetWaveformButton.addEventListener("click", () => {
+        harmonicInputs.forEach((input, index) => {
+            input.value = index === 0 ? 1 : 0;
+        });
+        updateActiveOscillators();
+    });
+
+}
+
 function bufferToWav(buffer) {
     let numOfChan = buffer.numberOfChannels;
     let length = buffer.length * numOfChan * 2 + 44;
@@ -716,6 +777,37 @@ function initKeyboardControls() {
     });
 }
 
+// UPDATE KEYBOARD DISPLAY
+function updateKeyboard() {
+    pianoKeys.forEach(button => {
+        const key = button.dataset.key;
+        button.classList.toggle(
+            "active",
+            activeOscillators.has(key)
+        );
+    });
+}
+
+// UPDATE PLAYING NOTES KEYBOARD DISPLAY PANEL
+function updatePlayingNotes() {
+    playingNotes.innerHTML = "";
+
+    if (activeOscillators.size === 0) {
+        const message = document.createElement("span");
+        message.className = "empty-message";
+        message.textContent = "No notes playing";
+        playingNotes.appendChild(message);
+        return;
+    }
+
+    activeOscillators.forEach((active, key) => {
+        const indicator = document.createElement("div");
+        indicator.className = "note-indicator";
+        indicator.textContent = `${key.toUpperCase()} : ${notes[key].name}`;
+        playingNotes.appendChild(indicator);
+    });
+}
+
 // MOUSE / TOUCH CONTROLS
 function initPointerControls() {
     pianoKeys.forEach(button => {
@@ -761,5 +853,5 @@ function initWindowEvents() {
     });
 }
 
-// WAIT FOR DOM
+// Wait for full DOM content load from above before calling initApp() from ./public/scripts/app.js
 document.addEventListener("DOMContentLoaded", initApp);
