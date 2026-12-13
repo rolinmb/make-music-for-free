@@ -13,42 +13,80 @@ const notes = {
     o: { name: "D5", frequency: 587.33 }
 };
 
-// Default app has one oscillator, but user can use up to 3
-const NUM_OSC_PER_KEY = 3;
+// KEYBOARD ELEMENTS
+let playingNotes;
+let pianoKeys;
+
+// Default app has one oscillator active, but user can use up to 3
+const NUM_OSCILLATORS = 3;
+const NUM_HARMONICS = 8;
+
+const oscillatorSettings = Array.from({ length: NUM_OSCILLATORS },
+    () => ({
+        waveformType: "sine",
+        harmonics: [1, 0, 0, 0, 0, 0, 0, 0]
+    })
+);
+
+let waveformPanels;
+
+// FX CHAINS
+const fxChains = Array.from({ length: NUM_OSCILLATORS },
+    () => []
+);
+
+const fxRouterConnections = Array.from({ length: NUM_OSCILLATORS },
+    () => []
+);
 
 const activeOscillators = new Map();
 const activeKeys = new Set();
+
+// FX INTERFACE ELEMENTS
+let fxSection;
+let fxTabs;
+let fxRacks;
+let fxSettingsOverlay;
+let fxSettingsTitle;
+let fxSettingsContent;
+let closeFxSettingsButton;
+
+let activeFxOscillator = 0;
+let activeFxSettings = null;
 
 // MASTER AUDIO CONTEXT
 let masterAudioContext = null;
 let masterGain = null;
 
+// MASTER GAIN ELEMENTS
+let masterVolumeSlider;
+let masterVolumeValue;
+
+// OSCILLATOR ELEMENTS
 let osc1VolumeSlider;
 let osc1VolumeValue;
 let osc2VolumeSlider;
 let osc2VolumeValue;
 let osc3VolumeSlider;
 let osc3VolumeValue;
+
+// OSCILLAOTR GAINS
 let oscillatorGains = {};
+
+// METRONOME ELEMENTS
+let bpmInput;
+let metronomeVolumeSlider;
+let metronomeVolumeValue;
+let startMetronomeButton;
+let stopMetronomeButton;
+let metronomeStatus;
+let metronomeInterval = null;
 
 // METRONOME GAIN
 let metronomeGain = null;
 let isStartingMetronome = false;
 
-// AUDIO RECORDING
-let recordingDestination = null;
-let mediaRecorder = null;
-let recordedChunks = [];
-let recordingUrl = null;
-let recordingFormatSelect;
-let startRecordingButton;
-let stopRecordingButton;
-let recordingDownload;
-let recordingStatus;
-let availableRecordingFormats = [];
-let activeRecordingFormat = null;
-let isStartingRecording = false;
-
+// AUDIO RECORDING ELEMENTS
 const DEFAULT_FORMATS = [{
         value: "ogg",
         label: "Ogg (.ogg)",
@@ -70,39 +108,32 @@ const WAV_FORMAT = {
     extension: "wav"
 };
 
-// MASTER GAIN ELEMENTS
-let masterVolumeSlider;
-let masterVolumeValue;
-
-// CUSTOM WAVEFORM ELEMENTS
-let waveformSelect;
-let waveformType = "sine";
-let waveformValue;
-let customWaveformSection;
-let resetWaveformButton;
-let harmonicInputs;
-
-// METRONOME ELEMENTS
-let bpmInput;
-let metronomeVolumeSlider;
-let metronomeVolumeValue;
-let startMetronomeButton;
-let stopMetronomeButton;
-let metronomeStatus;
-let metronomeInterval = null;
-
-// KEYBOARD ELEMENTS
-let playingNotes;
-let pianoKeys;
+let recordingDestination = null;
+let mediaRecorder = null;
+let recordedChunks = [];
+let recordingUrl = null;
+let recordingFormatSelect;
+let startRecordingButton;
+let stopRecordingButton;
+let recordingDownload;
+let recordingStatus;
+let availableRecordingFormats = [];
+let activeRecordingFormat = null;
+let isStartingRecording = false;
 
 // APPLICATION INITIALIZATION
 function initApp() {
     console.log("Initializing application...");
 
-    // Init relevant DOM element variables
+    // KEYBOARD ELEMENTS
+    playingNotes = document.getElementById("playing-notes");
+    pianoKeys = document.querySelectorAll(".piano-key");
+
+    // MASTER GAIN ELEMENTS
     masterVolumeSlider = document.getElementById("master-volume");
     masterVolumeValue = document.getElementById("master-volume-value");
 
+    // OSCILLATOR GAIN ELEMENTS
     osc1VolumeSlider = document.getElementById("oscillator1-volume");
     osc1VolumeValue = document.getElementById("oscillator1-volume-value");
     osc2VolumeSlider = document.getElementById("oscillator2-volume");
@@ -110,15 +141,20 @@ function initApp() {
     osc3VolumeSlider = document.getElementById("oscillator3-volume");
     osc3VolumeValue = document.getElementById("oscillator3-volume-value");
 
-    waveformSelect = document.getElementById("waveform-type");
-    waveformType = waveformSelect.value;
-    waveformValue = document.getElementById("waveform-value");
-    customWaveformSection = document.getElementById("custom-waveform-section");
-    resetWaveformButton = document.getElementById("reset-waveform-button");
-    harmonicInputs = Array.from({ length: 8 },
-        (_, i) => document.getElementById(`harmonic-${i + 1}`)
-    );
+    // WAVEFORM ELEMENTS
+    waveformPanels = document.querySelectorAll(".oscillator-waveform");
 
+    // FX ELEMENTS
+    fxSection = document.getElementById("fx-section");
+    fxTabs = document.querySelectorAll(".fx-tab");
+    fxRacks = document.querySelectorAll(".fx-rack");
+
+    fxSettingsOverlay = document.getElementById("fx-settings-overlay");
+    fxSettingsTitle = document.getElementById("fx-settings-title");
+    fxSettingsContent = document.getElementById("fx-settings-content");
+    closeFxSettingsButton = document.getElementById("close-fx-settings");
+
+    // METRONOME ELEMENTS
     bpmInput = document.getElementById("bpm-input");
     metronomeVolumeSlider = document.getElementById("metronome-volume");
     metronomeVolumeValue = document.getElementById("metronome-volume-value");
@@ -126,24 +162,30 @@ function initApp() {
     stopMetronomeButton = document.getElementById("metronome-stop-button");
     metronomeStatus = document.getElementById("metronome-status");
 
+    // RECORDING ELEMENTS
     recordingFormatSelect = document.getElementById("recording-formats");
     startRecordingButton = document.getElementById("start-recording-button");
     stopRecordingButton = document.getElementById("stop-recording-button");
     recordingDownload = document.getElementById("recording-download");
     recordingStatus = document.getElementById("recording-status");
 
-    playingNotes = document.getElementById("playing-notes");
-    pianoKeys = document.querySelectorAll(".piano-key");
+    // INITIALIZE CONTROLS VIA FUNCTIONS
 
-    // Register event listeners
     initVolumeControls();
+
     initWaveformSelect();
     initHarmonicControls();
+
+    initFxUI();
+
     initMetronome();
+
     initRecordingFormats();
     initRecording();
+
     initKeyboardControls();
     initPointerControls();
+
     initWindowEvents();
 
     console.log("Application initialized.");
@@ -178,6 +220,103 @@ function initAudio() {
     oscillatorGains.osc1.connect(masterGain);
     oscillatorGains.osc2.connect(masterGain);
     oscillatorGains.osc3.connect(masterGain);
+}
+
+// MASTER AND OSCILLATOR GAIN CONTROLS
+function initVolumeControls() {
+    masterVolumeSlider.addEventListener("input", () => {
+        const masterVolume = Number(masterVolumeSlider.value) / 100;
+        if (masterGain) {
+            masterGain.gain.setTargetAtTime(
+                masterVolume,
+                masterAudioContext.currentTime,
+                0.015
+            );
+        }
+        masterVolumeValue.textContent = `${masterVolumeSlider.value}%`;
+    });
+
+    osc1VolumeSlider.addEventListener("input", (event) => {
+        const volumeValue = Number(osc1VolumeSlider.value) / 100;
+        if (oscillatorGains.osc1) {
+            setOscillatorVolume("osc1", event.target.value / 100);
+        }
+        osc1VolumeValue.textContent = `${osc1VolumeSlider.value}%`
+    });
+
+    osc2VolumeSlider.addEventListener("input", (event) => {
+        const volumeValue = Number(osc2VolumeSlider.value) / 100;
+        if (oscillatorGains.osc2) {
+            setOscillatorVolume("osc2", event.target.value / 100);
+        }
+        osc2VolumeValue.textContent = `${osc2VolumeSlider.value}%`
+    });
+
+    osc3VolumeSlider.addEventListener("input", (event) => {
+        const volumeValue = Number(osc3VolumeSlider.value) / 100;
+        if (oscillatorGains.osc3) {
+            setOscillatorVolume("osc3", event.target.value / 100);
+        }
+        osc3VolumeValue.textContent = `${osc3VolumeSlider.value}%`
+    });
+
+    metronomeVolumeSlider.addEventListener("input", () => {
+        const metronomeVolume = Number(metronomeVolumeSlider.value) / 100;
+        if (masterGain && metronomeGain) {
+            metronomeGain.gain.setTargetAtTime(
+                metronomeVolume,
+                masterAudioContext.currentTime,
+                0.015
+            );
+        }
+        metronomeVolumeValue.textContent = `${metronomeVolumeSlider.value}%`;
+    });
+}
+
+function initFxUI() {
+
+}
+
+function initWaveformSelect() {
+
+}
+
+function initHarmonicControls() {
+
+}
+
+// METRONOME INIT
+function initMetronome() {
+    startMetronomeButton.addEventListener("click", startMetronome);
+    stopMetronomeButton.addEventListener("click", stopMetronome);
+}
+
+// METRONOME CLICK GENERATION
+function playClick() {
+    const clickOscillator = masterAudioContext.createOscillator();
+    const clickGain = masterAudioContext.createGain();
+
+    clickOscillator.type = "sine";
+    clickOscillator.frequency.value = 1000;
+
+    const now = masterAudioContext.currentTime;
+
+    clickGain.gain.setValueAtTime(0.8, now);
+    clickGain.gain.exponentialRampToValueAtTime(
+        0.001,
+        now + 0.03
+    );
+
+    clickOscillator.connect(clickGain);
+    clickGain.connect(metronomeGain);
+
+    clickOscillator.start(now);
+    clickOscillator.stop(now + 0.03);
+
+    clickOscillator.onended = () => {
+        clickOscillator.disconnect();
+        clickGain.disconnect();
+    };
 }
 
 // PLAY NOTE
@@ -235,7 +374,6 @@ async function playNote(key) {
     updatePlayingNotes();
 }
 
-
 // STOP NOTE
 function stopNote(key) {
     key = key.toLowerCase();
@@ -260,106 +398,6 @@ function stopNote(key) {
 
     updateKeyboard();
     updatePlayingNotes();
-}
-
-// SET GAIN VALUE FOR UNIQUE OSCILLATOR
-function setOscillatorVolume(oscillator, volume) {
-    if (!oscillatorGains[oscillator]) {
-        return;
-    }
-
-    const now = masterAudioContext.currentTime;
-
-    oscillatorGains[oscillator].gain.setTargetAtTime(
-        volume,
-        now,
-        0.015
-    );
-}
-
-// MASTER VOLUME CONTROLS
-function initVolumeControls() {
-    masterVolumeSlider.addEventListener("input", () => {
-        const masterVolume = Number(masterVolumeSlider.value) / 100;
-        if (masterGain) {
-            masterGain.gain.setTargetAtTime(
-                masterVolume,
-                masterAudioContext.currentTime,
-                0.015
-            );
-        }
-        masterVolumeValue.textContent = `${masterVolumeSlider.value}%`;
-    });
-
-    osc1VolumeSlider.addEventListener("input", (event) => {
-        const volumeValue = Number(osc1VolumeSlider.value) / 100;
-        if (oscillatorGains.osc1) {
-            setOscillatorVolume("osc1", event.target.value / 100);
-        }
-        osc1VolumeValue.textContent = `${osc1VolumeSlider.value}%`
-    });
-
-    osc2VolumeSlider.addEventListener("input", (event) => {
-        const volumeValue = Number(osc2VolumeSlider.value) / 100;
-        if (oscillatorGains.osc2) {
-            setOscillatorVolume("osc2", event.target.value / 100);
-        }
-        osc2VolumeValue.textContent = `${osc2VolumeSlider.value}%`
-    });
-
-    osc3VolumeSlider.addEventListener("input", (event) => {
-        const volumeValue = Number(osc3VolumeSlider.value) / 100;
-        if (oscillatorGains.osc3) {
-            setOscillatorVolume("osc3", event.target.value / 100);
-        }
-        osc3VolumeValue.textContent = `${osc3VolumeSlider.value}%`
-    });
-
-    metronomeVolumeSlider.addEventListener("input", () => {
-        const metronomeVolume = Number(metronomeVolumeSlider.value) / 100;
-        if (masterGain && metronomeGain) {
-            metronomeGain.gain.setTargetAtTime(
-                metronomeVolume,
-                masterAudioContext.currentTime,
-                0.015
-            );
-        }
-        metronomeVolumeValue.textContent = `${metronomeVolumeSlider.value}%`;
-    });
-}
-
-// METRONOME INIT
-function initMetronome() {
-    startMetronomeButton.addEventListener("click", startMetronome);
-    stopMetronomeButton.addEventListener("click", stopMetronome);
-}
-
-// METRONOME CLICK GENERATION
-function playClick() {
-    const clickOscillator = masterAudioContext.createOscillator();
-    const clickGain = masterAudioContext.createGain();
-
-    clickOscillator.type = "sine";
-    clickOscillator.frequency.value = 1000;
-
-    const now = masterAudioContext.currentTime;
-
-    clickGain.gain.setValueAtTime(0.8, now);
-    clickGain.gain.exponentialRampToValueAtTime(
-        0.001,
-        now + 0.03
-    );
-
-    clickOscillator.connect(clickGain);
-    clickGain.connect(metronomeGain);
-
-    clickOscillator.start(now);
-    clickOscillator.stop(now + 0.03);
-
-    clickOscillator.onended = () => {
-        clickOscillator.disconnect();
-        clickGain.disconnect();
-    };
 }
 
 // START METRONOME
@@ -422,6 +460,21 @@ function stopMetronome() {
     stopMetronomeButton.disabled = true;
     bpmInput.disabled = false;
     metronomeStatus.textContent = "Stopped";
+}
+
+// SET GAIN VALUE FOR UNIQUE OSCILLATOR
+function setOscillatorVolume(oscillator, volume) {
+    if (!oscillatorGains[oscillator]) {
+        return;
+    }
+
+    const now = masterAudioContext.currentTime;
+
+    oscillatorGains[oscillator].gain.setTargetAtTime(
+        volume,
+        now,
+        0.015
+    );
 }
 
 // AVAILABLE RECORDING FORMATS DETECTION INITILIZATION

@@ -1,3 +1,7 @@
+/* ========================================
+   GLOBAL
+======================================== */
+
 * {
     box-sizing: border-box;
 }
@@ -29,8 +33,15 @@ h2 {
     margin-bottom: 20px;
 }
 
+h3,
+h4 {
+    color: #eeeeff;
+}
 
-/* Main sections */
+
+/* ========================================
+   MAIN SECTIONS
+======================================== */
 
 .volume-section,
 .waveform-section,
@@ -46,7 +57,31 @@ h2 {
 }
 
 
-/* Master volume */
+/* ========================================
+   SHARED CONTROLS
+======================================== */
+
+button,
+select,
+input {
+    font: inherit;
+}
+
+button {
+    color: #eeeeff;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+    outline: 2px solid #c7aaff;
+    outline-offset: 3px;
+}
+
+
+/* ========================================
+   MASTER VOLUME
+======================================== */
 
 .volume-section {
     grid-column: span 1;
@@ -63,6 +98,7 @@ h2 {
 
 #master-volume-value,
 #waveform-value,
+[id^="waveform-value-"],
 #metronome-volume-value {
     color: #a47aff;
 }
@@ -75,7 +111,9 @@ h2 {
 }
 
 
-/* Vertical sliders for supporting browsers */
+/* ========================================
+   VERTICAL SLIDERS
+======================================== */
 
 @supports (writing-mode: vertical-lr) {
     #master-volume,
@@ -91,12 +129,14 @@ h2 {
     }
     .harmonic-controls input[type="range"] {
         width: 30px;
-        height: 150px;
+        height: 120px;
     }
 }
 
 
-/* Firefox: preserve horizontal sliders */
+/* ========================================
+   FIREFOX: HORIZONTAL SLIDERS
+======================================== */
 
 @-moz-document url-prefix() {
     #master-volume,
@@ -110,120 +150,146 @@ h2 {
 }
 
 
-/* Waveform */
+/* ========================================
+   WAVEFORM SECTION
+======================================== */
 
 .waveform-section {
     grid-column: span 2;
 }
 
-.waveform-section label {
+.oscillator-waveforms {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.oscillator-waveform {
+    min-width: 0;
+    padding: 12px;
+    background: #151522;
+    border-radius: 8px;
+}
+
+.oscillator-waveform h3 {
+    margin-top: 0;
     font-size: 16px;
+}
+
+.oscillator-waveform label {
+    font-size: 14px;
     font-weight: bold;
 }
 
-#waveform-type {
+.waveform-type {
     width: 100%;
-    padding: 12px 15px;
+    margin-top: 8px;
+    padding: 10px;
     border: 2px solid #7048bd;
     border-radius: 8px;
-    background-color: #151522;
+    background: #151522;
     color: #eeeeff;
-    font-size: 15px;
-    font-weight: bold;
+    font-size: 14px;
     cursor: pointer;
-    outline: none;
     transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-#waveform-type:hover {
+.waveform-type:hover {
     border-color: #a47aff;
 }
 
-#waveform-type:focus {
+.waveform-type:focus {
+    outline: none;
     border-color: #c7aaff;
     box-shadow: 0 0 0 3px rgba(164, 122, 255, 0.2);
 }
 
-#waveform-type option {
-    background-color: #222235;
+.waveform-type option {
+    background: #222235;
     color: #eeeeff;
 }
 
 
-/* Custom waveform */
+/* ========================================
+   CUSTOM WAVEFORM
+======================================== */
 
-#custom-waveform-section {
-    margin-top: 10px;
-    padding: 15px;
+.custom-waveform-section {
+    margin-top: 12px;
+    padding: 12px;
     border: 1px solid #555;
-    border-radius: 10px;
+    border-radius: 8px;
 }
 
-#custom-waveform-section[hidden] {
+.custom-waveform-section[hidden] {
     display: none;
 }
 
-#custom-waveform-section h3 {
+.custom-waveform-section h4 {
     margin-top: 0;
+    font-size: 14px;
 }
 
-#custom-waveform-section p {
+.custom-waveform-section p {
     color: #aaaabd;
     font-size: 13px;
 }
 
 .harmonic-controls {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 15px;
-    align-items: center;
-    justify-items: center;
-    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
 }
 
-.harmonic-controls label {
-    display: block;
-    text-align: center;
-    font-size: 14px;
-    font-weight: bold;
-    color: #eeeeff;
+.harmonic-control {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
     min-width: 0;
 }
 
-.harmonic-controls input[type="range"] {
+.harmonic-control label {
+    text-align: center;
+    font-size: 11px;
+}
+
+.harmonic-control input[type="range"] {
     width: 100%;
     max-width: 100px;
     cursor: pointer;
     accent-color: #a47aff;
 }
 
-
-/* Reset waveform button */
-
-#reset-waveform-button {
-    margin-top: 15px;
-    padding: 10px 15px;
+.reset-waveform {
+    width: 100%;
+    margin-top: 12px;
+    padding: 8px;
     border: none;
     border-radius: 6px;
     background: #7048bd;
     color: white;
     cursor: pointer;
+    transition: background 0.2s;
 }
 
-#reset-waveform-button:hover {
+.reset-waveform:hover {
     background: #a47aff;
 }
 
 
-/* FX section*/
+/* ========================================
+   FX SECTION
+======================================== */
 
 .fx-section {
+    grid-column: span 2;
     position: relative;
     overflow: hidden;
     min-height: 240px;
     background: #222235;
     border-radius: 10px;
-    padding: 16px;
+    padding: 25px;
 }
 
 .fx-oscillator-tabs {
@@ -234,50 +300,94 @@ h2 {
 
 .fx-tab {
     flex: 1;
-    padding: 10px;
+    min-width: 0;
+    padding: 10px 8px;
+    border: 1px solid #55556d;
+    border-radius: 6px;
+    background: #151522;
+    color: #eeeeff;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.fx-tab:hover {
+    border-color: #a47aff;
 }
 
 .fx-tab.active {
-    background: #a47aff;
+    background: #7048bd;
+    border-color: #a47aff;
     color: white;
+}
+
+.fx-rack {
+    min-width: 0;
+}
+
+.fx-rack h3 {
+    margin-top: 0;
+    font-size: 16px;
 }
 
 .fx-list {
     display: flex;
     flex-direction: column;
     gap: 10px;
+    min-width: 0;
 }
 
 .fx-item {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 10px;
     padding: 12px;
     background: #151522;
+    border: 1px solid #38384e;
     border-radius: 8px;
 }
 
 .fx-item-name {
     flex: 1;
-    min-width: 0;
+    min-width: 80px;
+    font-weight: bold;
 }
 
 .fx-item button {
+    padding: 7px 10px;
+    border: 1px solid #55556d;
+    border-radius: 6px;
+    background: #222235;
+    color: #eeeeff;
     cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.fx-item button:hover {
+    border-color: #a47aff;
+    background: #38304f;
 }
 
 .fx-bypass.active {
-    background: #a47aff;
+    background: #7048bd;
+    border-color: #a47aff;
     color: white;
 }
+
+
+/* FX SETTINGS OVERLAY */
 
 .fx-settings-overlay {
     position: absolute;
     inset: 0;
     z-index: 10;
-    padding: 16px;
+    padding: 20px;
     background: rgba(21, 21, 34, 0.98);
     overflow-y: auto;
+}
+
+.fx-settings-overlay[hidden] {
+    display: none;
 }
 
 .fx-settings-panel {
@@ -313,12 +423,29 @@ h2 {
     margin-bottom: 16px;
 }
 
+.fx-parameter label {
+    font-size: 14px;
+    font-weight: bold;
+}
+
 .fx-parameter input {
     width: 100%;
+    accent-color: #a47aff;
+}
+
+.fx-parameter select {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #55556d;
+    border-radius: 6px;
+    background: #222235;
+    color: #eeeeff;
 }
 
 
-/* Metronome section */
+/* ========================================
+   METRONOME
+======================================== */
 
 .metronome-section {
     grid-column: span 2;
@@ -335,11 +462,23 @@ h2 {
     width: 80px;
     padding: 8px;
     font-size: 18px;
+    border: 1px solid #55556d;
+    border-radius: 6px;
+    background: #151522;
+    color: #eeeeff;
 }
 
 .metronome-controls button {
     padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    background: #7048bd;
+    color: white;
     cursor: pointer;
+}
+
+.metronome-controls button:hover {
+    background: #a47aff;
 }
 
 .metronome-controls button:disabled {
@@ -348,7 +487,9 @@ h2 {
 }
 
 
-/* Recording section*/
+/* ========================================
+   RECORDING
+======================================== */
 
 .recording-section {
     grid-column: span 2;
@@ -362,6 +503,12 @@ h2 {
     color: white;
     cursor: pointer;
     margin-right: 8px;
+    margin-bottom: 8px;
+    transition: background 0.2s;
+}
+
+.recording-section button:hover:not(:disabled) {
+    background: #a47aff;
 }
 
 .recording-section button:disabled {
@@ -380,7 +527,9 @@ h2 {
 }
 
 
-/* Keyboard */
+/* ========================================
+   KEYBOARD
+======================================== */
 
 .keyboard-section {
     grid-column: 1 / -1;
@@ -393,6 +542,7 @@ h2 {
 }
 
 .piano-key {
+    min-width: 0;
     min-height: 150px;
     border: 2px solid #aaaabb;
     border-radius: 8px;
@@ -435,7 +585,9 @@ h2 {
 }
 
 
-/* Currently playing */
+/* ========================================
+   CURRENTLY PLAYING
+======================================== */
 
 .playing-section {
     grid-column: 1 / -1;
@@ -461,36 +613,72 @@ h2 {
 }
 
 
-/* Responsive Layouts */
+/* ========================================
+   RESPONSIVE: TABLET
+======================================== */
 
 @media (max-width: 900px) {
     .container {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .waveform-section,
+    .fx-section,
     .keyboard-section,
-    .playing-section {
+    .playing-section,
+    .metronome-section,
+    .recording-section {
         grid-column: 1 / -1;
     }
-    .metronome-section {
-        grid-column: 1 / -1;
+    .oscillator-waveforms {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
 
+
+/* ========================================
+   RESPONSIVE: MOBILE
+======================================== */
+
 @media (max-width: 600px) {
+    body {
+        padding: 15px;
+    }
     .container {
         grid-template-columns: 1fr;
+        gap: 15px;
     }
+    .volume-section,
     .waveform-section,
+    .fx-section,
     .metronome-section,
+    .recording-section,
     .keyboard-section,
     .playing-section {
         grid-column: 1;
+        padding: 18px;
+    }
+    .oscillator-waveforms {
+        grid-template-columns: 1fr;
+    }
+    .fx-oscillator-tabs {
+        flex-wrap: wrap;
+    }
+    .fx-tab {
+        flex-basis: 30%;
+    }
+    .fx-item {
+        gap: 8px;
+    }
+    .fx-item-name {
+        flex-basis: 100%;
     }
     .keyboard {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
     .harmonic-controls {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .piano-key {
+        min-height: 120px;
     }
 }
