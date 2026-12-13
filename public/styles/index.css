@@ -400,6 +400,31 @@ input:focus-visible {
   background: #38304f;
 }
 
+/* ========================================
+   FX ADD CONTROLS SPACING
+======================================== */
+
+.fx-add-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.fx-add-controls select {
+  min-width: 180px;
+  padding: 9px 12px;
+}
+
+.fx-add-controls button {
+  padding: 9px 14px;
+}
+
+.fx-list {
+  margin-top: 12px;
+}
+
 .fx-add-button {
   color: #151522 !important;
 }
@@ -1506,12 +1531,6 @@ input:focus-visible {
 }
 
 /* Download link */
-
-#recording-download {
-  max-width: 100%;
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
 
 /* ========================================
    THIRD ROW
