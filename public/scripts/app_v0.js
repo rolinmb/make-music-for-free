@@ -1048,6 +1048,7 @@ function initFxUI() {
 
   fxAddButton = document.createElement("button");
   fxAddButton.type = "button";
+  fxAddButton.className = "fx-add-button";
   fxAddButton.textContent = "Add effect";
 
   fxAddButton.addEventListener("click", addSelectedEffect);
