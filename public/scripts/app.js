@@ -1123,11 +1123,7 @@ async function addSelectedEffect() {
   if (!fxAddSelect) return;
 
   try {
-    initAudio();
-
-    if (masterAudioContext.state === "suspended") {
-      await masterAudioContext.resume();
-    }
+    await initAudio();
 
     const effect = createEffect(fxAddSelect.value);
 
@@ -1389,11 +1385,7 @@ async function startMetronome() {
   }
 
   try {
-    initAudio();
-
-    if (masterAudioContext.state === "suspended") {
-      await masterAudioContext.resume();
-    }
+    await initAudio();
 
     playClick();
 
@@ -1529,11 +1521,7 @@ async function startRecording() {
   isStartingRecording = true;
 
   try {
-    initAudio();
-
-    if (masterAudioContext.state === "suspended") {
-      await masterAudioContext.resume();
-    }
+    await initAudio();
 
     const selectedFormat = availableRecordingFormats.find(
       (format) => format.value === recordingFormatSelect?.value,
@@ -1821,11 +1809,7 @@ async function playNote(key) {
   }
 
   try {
-    initAudio();
-
-    if (masterAudioContext.state === "suspended") {
-      await masterAudioContext.resume();
-    }
+    await initAudio();
 
     // A key may have been released while resume() was pending.
     if (!activeKeys.has(key) || activeOscillators.has(key)) {
