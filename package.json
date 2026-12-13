@@ -1,0 +1,16 @@
+{
+  "name": "make-music-for-free",
+  "version": "1.0.0",
+  "description": "This is a re-implementation and culmination of my free web synthesizers and audio processing applications/websites.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
