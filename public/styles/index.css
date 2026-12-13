@@ -636,11 +636,16 @@ input:focus-visible {
 
 @media (max-width: 1100px) {
   .top-row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
-  }
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(0, 0.8fr);
 
-  .oscillator-column {
-    grid-column: 1 / -1;
+    grid-template-rows: auto auto auto;
+
+    grid-template-areas:
+      "gains metronome"
+      "gains recording"
+      "waveforms waveforms";
   }
 
   .bottom-row {
@@ -664,14 +669,15 @@ input:focus-visible {
 
   .top-row {
     grid-template-columns: 1fr;
-    gap: 15px;
-  }
 
-  .oscillator-column {
-    grid-column: auto;
-  }
+    grid-template-rows: auto;
 
-  .utility-column {
+    grid-template-areas:
+      "gains"
+      "metronome"
+      "recording"
+      "waveforms";
+
     gap: 15px;
   }
 

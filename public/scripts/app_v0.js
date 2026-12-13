@@ -132,24 +132,6 @@ const WAV_FORMAT = {
 // -----------------------------------------------------------------------------
 
 async function initApp() {
-  await Promise.all(
-    Array.from(document.styleSheets).map((sheet) => {
-      if (sheet.href) {
-        return new Promise((resolve) => {
-          if (sheet.cssRules) {
-            resolve();
-            return;
-          }
-
-          sheet.ownerNode.addEventListener("load", resolve, { once: true });
-
-          sheet.ownerNode.addEventListener("error", resolve, { once: true });
-        });
-      }
-      return Promise.resolve();
-    }),
-  );
-
   playingNotes = document.getElementById("playing-notes");
   pianoKeys = document.querySelectorAll(".piano-key");
 
