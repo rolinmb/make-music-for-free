@@ -3,14 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>make-music-for-free</title>
+    <title>make-music-for-free/title>
     <link id="stylesheet" rel="stylesheet" href="./styles/index.css" />
     <script src="./scripts/app.js" defer></script>
   </head>
 
   <body>
     <main class="container">
-      <h1>make music for free right here right now</h1>
+      <h1>make music for free right here right now/h1>
 
       <section class="volume-section">
         <label for="master-volume">
@@ -144,42 +144,6 @@
               </button>
             </div>
           </div>
-
-          <!--<div id="custom-waveform-section" hidden>
-
-                    <h3>Custom Waveform</h3>
-
-                    <div class="harmonic-controls">
-
-                        <label for="harmonic-1">Fundamental</label>
-                        <input type="range" id="harmonic-1" min="-1" max="1" step="0.01" value="1">
-
-                        <label for="harmonic-2">2nd Harmonic</label>
-                        <input type="range" id="harmonic-2" min="-1" max="1" step="0.01" value="0">
-
-                        <label for="harmonic-3">3rd Harmonic</label>
-                        <input type="range" id="harmonic-3" min="-1" max="1" step="0.01" value="0">
-
-                        <label for="harmonic-4">4th Harmonic</label>
-                        <input type="range" id="harmonic-4" min="-1" max="1" step="0.01" value="0">
-
-                        <label for="harmonic-5">5th Harmonic</label>
-                        <input type="range" id="harmonic-5" min="-1" max="1" step="0.01" value="0">
-
-                        <label for="harmonic-6">6th Harmonic</label>
-                        <input type="range" id="harmonic-6" min="-1" max="1" step="0.01" value="0">
-
-                        <label for="harmonic-7">7th Harmonic</label>
-                        <input type="range" id="harmonic-7" min="-1" max="1" step="0.01" value="0">
-
-                        <label for="harmonic-8">8th Harmonic</label>
-                        <input type="range" id="harmonic-8" min="-1" max="1" step="0.01" value="0">
-
-                    </div>
-
-                    <button type="button" id="reset-waveform-button">Reset Waveform</button>
-
-                </div> -->
         </div>
       </section>
 
@@ -235,7 +199,7 @@
         <h2>Metronome</h2>
 
         <div class="metronome-controls">
-          <label for="bpm">BPM</label>
+          <label for="bpm-input">BPM</label>
 
           <label for="metronome-volume">
             Metronome Volume:
@@ -259,9 +223,11 @@
             value="120"
           />
 
-          <button id="metronome-start-button">Start</button>
+          <button type="button" id="metronome-start-button">Start</button>
 
-          <button id="metronome-stop-button" disabled>Stop</button>
+          <button type="button" id="metronome-stop-button" disabled>
+            Stop
+          </button>
         </div>
 
         <p id="metronome-status">Stopped</p>
@@ -344,7 +310,6 @@
         </div>
       </section>
     </main>
+    <footer></footer>
   </body>
-
-  <footer></footer>
 </html>

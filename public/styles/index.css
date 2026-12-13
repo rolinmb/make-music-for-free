@@ -123,10 +123,6 @@ input:focus-visible {
     width: 35px;
     height: 220px;
   }
-  .harmonic-controls input[type="range"] {
-    width: 30px;
-    height: 120px;
-  }
 }
 
 /* ========================================
@@ -135,8 +131,7 @@ input:focus-visible {
 
 @-moz-document url-prefix() {
   #master-volume,
-  #metronome-volume,
-  .harmonic-controls input[type="range"] {
+  #metronome-volume {
     writing-mode: horizontal-tb;
     direction: ltr;
     width: 100%;
@@ -230,18 +225,20 @@ input:focus-visible {
   font-size: 13px;
 }
 
+/* Harmonic controls */
 .harmonic-controls {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 6px 12px;
+  width: 100%;
 }
 
 .harmonic-control {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   min-width: 0;
+  font-size: 0.75rem;
 }
 
 .harmonic-control label {
@@ -249,10 +246,18 @@ input:focus-visible {
   font-size: 11px;
 }
 
+.harmonic-control span {
+  flex: 0 0 22px;
+  font-size: 0.7rem;
+  text-align: right;
+}
+
 .harmonic-control input[type="range"] {
+  flex: 1;
+  min-width: 0;
   width: 100%;
-  max-width: 100px;
-  cursor: pointer;
+  height: 16px;
+  margin: 0;
   accent-color: #a47aff;
 }
 
@@ -628,6 +633,23 @@ input:focus-visible {
   }
 }
 
+/* Desktop: all eight harmonics in one column */
+@media (min-width: 901px) {
+  .harmonic-controls {
+    grid-template-columns: 1fr;
+    gap: 4px;
+    max-width: 260px;
+  }
+}
+
+/* Tablet and mobile: two columns */
+@media (max-width: 900px) {
+  .harmonic-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
 /* ========================================
    RESPONSIVE: MOBILE
 ======================================== */
@@ -667,9 +689,6 @@ input:focus-visible {
   }
   .keyboard {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .harmonic-controls {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .piano-key {
     min-height: 120px;
