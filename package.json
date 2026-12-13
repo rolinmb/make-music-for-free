@@ -1,7 +1,7 @@
 {
   "name": "make-music-for-free",
-  "version": "1.0.0",
-  "description": "This is a re-implementation and culmination of my free web synthesizers and audio processing applications/websites.",
+  "version": "0.0.0",
+  "description": "",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
