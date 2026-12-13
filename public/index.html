@@ -1,146 +1,151 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>make-music-for-free</title>
-    <link id="stylesheet" rel="stylesheet" href="./styles/index.css">
+    <link id="stylesheet" rel="stylesheet" href="./styles/index.css" />
     <script src="./scripts/app.js" defer></script>
-</head>
+  </head>
 
-<body>
-
+  <body>
     <main class="container">
+      <h1>make music for free right here right now</h1>
 
-        <h1>make music for free right here right now</h1>
+      <section class="volume-section">
+        <label for="master-volume">
+          Master Volume:
+          <span id="master-volume-value">50%</span>
+        </label>
 
-        <section class="volume-section">
+        <input type="range" id="master-volume" min="0" max="100" value="50" />
 
-            <label for="master-volume">
-                Master Volume:
-                <span id="master-volume-value">50%</span>
+        <label for="oscillator1-volume">
+          Oscillator 1 Volume:
+          <span id="oscillator1-volume-value">80%</span>
+        </label>
+
+        <input
+          type="range"
+          id="oscillator1-volume"
+          min="0"
+          max="100"
+          value="80"
+        />
+
+        <label for="oscillator2-volume">
+          Oscillator 2 Volume:
+          <span id="oscillator2-volume-value">0%</span>
+        </label>
+
+        <input
+          type="range"
+          id="oscillator2-volume"
+          min="0"
+          max="100"
+          value="0"
+        />
+
+        <label for="oscillator3-volume">
+          Oscillator 3 Volume:
+          <span id="oscillator3-volume-value">0%</span>
+        </label>
+
+        <input
+          type="range"
+          id="oscillator3-volume"
+          min="0"
+          max="100"
+          value="0"
+        />
+      </section>
+
+      <section class="waveform-section">
+        <h2>Oscillator Waveforms</h2>
+
+        <div class="oscillator-waveforms">
+          <div class="oscillator-waveform" data-oscillator="0">
+            <h3>Oscillator 1</h3>
+
+            <label for="waveform-type-1">
+              Type:
+              <span id="waveform-value-1">Sine</span>
             </label>
 
-            <input type="range" id="master-volume" min="0" max="100" value="50">
+            <select id="waveform-type-1" class="waveform-type">
+              <option value="sine" selected>Sine</option>
+              <option value="square">Square</option>
+              <option value="sawtooth">Sawtooth</option>
+              <option value="triangle">Triangle</option>
+              <option value="custom">Custom</option>
+            </select>
 
-            <label for="oscillator1-volume">
-                Oscillator 1 Volume:
-                <span id="oscillator1-volume-value">80%</span>
+            <div class="custom-waveform-section" hidden>
+              <h4>Custom Waveform</h4>
+
+              <div class="harmonic-controls"></div>
+
+              <button type="button" class="reset-waveform">
+                Reset Waveform
+              </button>
+            </div>
+          </div>
+
+          <div class="oscillator-waveform" data-oscillator="1">
+            <h3>Oscillator 2</h3>
+
+            <label for="waveform-type-2">
+              Type:
+              <span id="waveform-value-2">Sine</span>
             </label>
 
-            <input type="range" id="oscillator1-volume" min="0" max="100" value="80">
+            <select id="waveform-type-2" class="waveform-type">
+              <option value="sine" selected>Sine</option>
+              <option value="square">Square</option>
+              <option value="sawtooth">Sawtooth</option>
+              <option value="triangle">Triangle</option>
+              <option value="custom">Custom</option>
+            </select>
 
-            <label for="oscillator2-volume">
-                Oscillator 2 Volume:
-                <span id="oscillator2-volume-value">0%</span>
+            <div class="custom-waveform-section" hidden>
+              <h4>Custom Waveform</h4>
+
+              <div class="harmonic-controls"></div>
+
+              <button type="button" class="reset-waveform">
+                Reset Waveform
+              </button>
+            </div>
+          </div>
+
+          <div class="oscillator-waveform" data-oscillator="2">
+            <h3>Oscillator 3</h3>
+
+            <label for="waveform-type-3">
+              Type:
+              <span id="waveform-value-3">Sine</span>
             </label>
 
-            <input type="range" id="oscillator2-volume" min="0" max="100" value="0">
+            <select id="waveform-type-3" class="waveform-type">
+              <option value="sine" selected>Sine</option>
+              <option value="square">Square</option>
+              <option value="sawtooth">Sawtooth</option>
+              <option value="triangle">Triangle</option>
+              <option value="custom">Custom</option>
+            </select>
 
-            <label for="oscillator3-volume">
-                Oscillator 3 Volume:
-                <span id="oscillator3-volume-value">0%</span>
-            </label>
+            <div class="custom-waveform-section" hidden>
+              <h4>Custom Waveform</h4>
 
-            <input type="range" id="oscillator3-volume" min="0" max="100" value="0">
+              <div class="harmonic-controls"></div>
 
-        </section>
+              <button type="button" class="reset-waveform">
+                Reset Waveform
+              </button>
+            </div>
+          </div>
 
-        <section class="waveform-section">
-
-            <h2>Oscillator Waveforms</h2>
-
-            <div class="oscillator-waveforms">
-
-                <div class="oscillator-waveform" data-oscillator="0">
-
-                    <h3>Oscillator 1</h3>
-
-                    <label for="waveform-type-1">
-                        Type:
-                        <span id="waveform-value-1">Sine</span>
-                    </label>
-
-                    <select id="waveform-type-1" class="waveform-type">
-                        <option value="sine" selected>Sine</option>
-                        <option value="square">Square</option>
-                        <option value="sawtooth">Sawtooth</option>
-                        <option value="triangle">Triangle</option>
-                        <option value="custom">Custom</option>
-                    </select>
-
-                    <div class="custom-waveform-section" hidden>
-
-                        <h4>Custom Waveform</h4>
-
-                        <div class="harmonic-controls"></div>
-
-                        <button type="button" class="reset-waveform">Reset Waveform</button>
-
-                    </div>
-
-                </div>
-
-                <div class="oscillator-waveform" data-oscillator="1">
-
-                    <h3>Oscillator 2</h3>
-
-                    <label for="waveform-type-2">
-                        Type:
-                        <span id="waveform-value-2">Sine</span>
-                    </label>
-
-                    <select id="waveform-type-2" class="waveform-type">
-                        <option value="sine" selected>Sine</option>
-                        <option value="square">Square</option>
-                        <option value="sawtooth">Sawtooth</option>
-                        <option value="triangle">Triangle</option>
-                        <option value="custom">Custom</option>
-                    </select>
-
-                    <div class="custom-waveform-section" hidden>
-
-                        <h4>Custom Waveform</h4>
-
-                        <div class="harmonic-controls"></div>
-
-                        <button type="button" class="reset-waveform">Reset Waveform</button>
-
-                    </div>
-
-                </div>
-
-                <div class="oscillator-waveform" data-oscillator="2">
-
-                    <h3>Oscillator 3</h3>
-
-                    <label for="waveform-type-3">
-                        Type:
-                        <span id="waveform-value-3">Sine</span>
-                    </label>
-
-                    <select id="waveform-type-3" class="waveform-type">
-                        <option value="sine" selected>Sine</option>
-                        <option value="square">Square</option>
-                        <option value="sawtooth">Sawtooth</option>
-                        <option value="triangle">Triangle</option>
-                        <option value="custom">Custom</option>
-                    </select>
-
-                    <div class="custom-waveform-section" hidden>
-
-                        <h4>Custom Waveform</h4>
-
-                        <div class="harmonic-controls"></div>
-
-                        <button type="button" class="reset-waveform">Reset Waveform</button>
-
-                    </div>
-
-                </div>
-
-                <!--<div id="custom-waveform-section" hidden>
+          <!--<div id="custom-waveform-section" hidden>
 
                     <h3>Custom Waveform</h3>
 
@@ -175,182 +180,171 @@
                     <button type="button" id="reset-waveform-button">Reset Waveform</button>
 
                 </div> -->
+        </div>
+      </section>
 
+      <section class="fx-section" id="fx-section">
+        <h2>FX</h2>
+
+        <div class="fx-oscillator-tabs">
+          <button type="button" class="fx-tab active" data-oscillator="0">
+            Oscillator 1
+          </button>
+
+          <button type="button" class="fx-tab" data-oscillator="1">
+            Oscillator 2
+          </button>
+
+          <button type="button" class="fx-tab" data-oscillator="2">
+            Oscillator 3
+          </button>
+        </div>
+
+        <div class="fx-racks">
+          <div class="fx-rack" data-oscillator="0">
+            <h3>Oscillator 1 FX</h3>
+            <div class="fx-list"></div>
+          </div>
+
+          <div class="fx-rack" data-oscillator="1" hidden>
+            <h3>Oscillator 2 FX</h3>
+            <div class="fx-list"></div>
+          </div>
+
+          <div class="fx-rack" data-oscillator="2" hidden>
+            <h3>Oscillator 3 FX</h3>
+            <div class="fx-list"></div>
+          </div>
+        </div>
+
+        <!-- FX settings overlay -->
+        <div class="fx-settings-overlay" id="fx-settings-overlay" hidden>
+          <div class="fx-settings-panel">
+            <div class="fx-settings-header">
+              <h3 id="fx-settings-title">FX Settings</h3>
+
+              <button type="button" id="close-fx-settings">&times;</button>
             </div>
 
-        </section>
+            <div id="fx-settings-content"></div>
+          </div>
+        </div>
+      </section>
 
-        <section class="fx-section" id="fx-section">
+      <section class="metronome-section">
+        <h2>Metronome</h2>
 
-            <h2>FX</h2>
+        <div class="metronome-controls">
+          <label for="bpm">BPM</label>
 
-            <div class="fx-oscillator-tabs">
+          <label for="metronome-volume">
+            Metronome Volume:
+            <span id="metronome-volume-value">50%</span>
+          </label>
 
-                <button type="button" class="fx-tab active" data-oscillator="0">Oscillator 1</button>
+          <input
+            type="range"
+            id="metronome-volume"
+            min="0"
+            max="100"
+            value="50"
+          />
 
-                <button type="button" class="fx-tab" data-oscillator="1">Oscillator 2</button>
+          <input
+            type="number"
+            id="bpm-input"
+            min="1"
+            max="300"
+            step="1"
+            value="120"
+          />
 
-                <button type="button" class="fx-tab" data-oscillator="2">Oscillator 3</button>
+          <button id="metronome-start-button">Start</button>
 
-            </div>
+          <button id="metronome-stop-button" disabled>Stop</button>
+        </div>
 
-            <div class="fx-racks">
+        <p id="metronome-status">Stopped</p>
+      </section>
 
-                <div class="fx-rack" data-oscillator="0">
-                    <h3>Oscillator 1 FX</h3>
-                    <div class="fx-list"></div>
-                </div>
+      <section class="recording-section">
+        <h2>Recording</h2>
 
-                <div class="fx-rack" data-oscillator="1" hidden>
-                    <h3>Oscillator 2 FX</h3>
-                    <div class="fx-list"></div>
-                </div>
+        <button id="start-recording-button">Start Recording</button>
+        <button id="stop-recording-button" disabled>Stop Recording</button>
 
-                <div class="fx-rack" data-oscillator="2" hidden>
-                    <h3>Oscillator 3 FX</h3>
-                    <div class="fx-list"></div>
-                </div>
+        <p id="recording-status">Ready</p>
 
-            </div>
+        <label for="recording-formats">Recording Output Format</label>
+        <select id="recording-formats"></select>
 
-            <!-- FX settings overlay -->
-            <div class="fx-settings-overlay" id="fx-settings-overlay" hidden>
+        <a id="recording-download" hidden>Download Recording</a>
+      </section>
 
-                <div class="fx-settings-panel">
+      <section class="keyboard-section">
+        <h2>Musical Keyboard</h2>
 
-                    <div class="fx-settings-header">
+        <div id="keyboard" class="keyboard">
+          <button class="piano-key" data-key="q">
+            <span class="computer-key">Q</span>
+            <span class="note-name">C4</span>
+          </button>
 
-                        <h3 id="fx-settings-title">FX Settings</h3>
+          <button class="piano-key" data-key="w">
+            <span class="computer-key">W</span>
+            <span class="note-name">D4</span>
+          </button>
 
-                        <button type="button" id="close-fx-settings">&times;</button>
+          <button class="piano-key" data-key="e">
+            <span class="computer-key">E</span>
+            <span class="note-name">E4</span>
+          </button>
 
-                    </div>
+          <button class="piano-key" data-key="r">
+            <span class="computer-key">R</span>
+            <span class="note-name">F4</span>
+          </button>
 
-                    <div id="fx-settings-content"></div>
+          <button class="piano-key" data-key="t">
+            <span class="computer-key">T</span>
+            <span class="note-name">G4</span>
+          </button>
 
-                </div>
+          <button class="piano-key" data-key="y">
+            <span class="computer-key">Y</span>
+            <span class="note-name">A4</span>
+          </button>
 
-            </div>
+          <button class="piano-key" data-key="u">
+            <span class="computer-key">U</span>
+            <span class="note-name">B4</span>
+          </button>
 
-        </section>
+          <button class="piano-key" data-key="i">
+            <span class="computer-key">I</span>
+            <span class="note-name">C5</span>
+          </button>
 
-        <section class="metronome-section">
+          <button class="piano-key" data-key="o">
+            <span class="computer-key">O</span>
+            <span class="note-name">D5</span>
+          </button>
+        </div>
 
-            <h2>Metronome</h2>
+        <p class="keyboard-instructions">
+          Press and hold a key to play its note. You can also click the keys.
+        </p>
+      </section>
 
-            <div class="metronome-controls">
+      <section class="playing-section">
+        <h2>Currently Playing</h2>
 
-                <label for="bpm">BPM</label>
-
-                <label for="metronome-volume">
-                    Metronome Volume:
-                    <span id="metronome-volume-value">50%</span>
-                </label>
-
-                <input type="range" id="metronome-volume" min="0" max="100" value="50">
-
-                <input type="number" id="bpm-input" min="1" max="300" step="1" value="120">
-
-                <button id="metronome-start-button">Start</button>
-
-                <button id="metronome-stop-button" disabled>Stop</button>
-
-            </div>
-
-            <p id="metronome-status">Stopped</p>
-
-        </section>
-
-        <section class="recording-section">
-            <h2>Recording</h2>
-
-            <button id="start-recording-button">Start Recording</button>
-            <button id="stop-recording-button" disabled>Stop Recording</button>
-
-            <p id="recording-status">Ready</p>
-
-            <label for="recording-formats">Recording Output Format</label>
-            <select id="recording-formats"></select>
-
-            <a id="recording-download" hidden>Download Recording</a>
-
-        </section>
-
-        <section class="keyboard-section">
-
-            <h2>Musical Keyboard</h2>
-
-            <div id="keyboard" class="keyboard">
-
-                <button class="piano-key" data-key="q">
-                    <span class="computer-key">Q</span>
-                    <span class="note-name">C4</span>
-                </button>
-
-                <button class="piano-key" data-key="w">
-                    <span class="computer-key">W</span>
-                    <span class="note-name">D4</span>
-                </button>
-
-                <button class="piano-key" data-key="e">
-                    <span class="computer-key">E</span>
-                    <span class="note-name">E4</span>
-                </button>
-
-                <button class="piano-key" data-key="r">
-                    <span class="computer-key">R</span>
-                    <span class="note-name">F4</span>
-                </button>
-
-                <button class="piano-key" data-key="t">
-                    <span class="computer-key">T</span>
-                    <span class="note-name">G4</span>
-                </button>
-
-                <button class="piano-key" data-key="y">
-                    <span class="computer-key">Y</span>
-                    <span class="note-name">A4</span>
-                </button>
-
-                <button class="piano-key" data-key="u">
-                    <span class="computer-key">U</span>
-                    <span class="note-name">B4</span>
-                </button>
-
-                <button class="piano-key" data-key="i">
-                    <span class="computer-key">I</span>
-                    <span class="note-name">C5</span>
-                </button>
-
-                <button class="piano-key" data-key="o">
-                    <span class="computer-key">O</span>
-                    <span class="note-name">D5</span>
-                </button>
-
-            </div>
-
-            <p class="keyboard-instructions">
-                Press and hold a key to play its note. You can also click the keys.
-            </p>
-
-        </section>
-
-        <section class="playing-section">
-
-            <h2>Currently Playing</h2>
-
-            <div id="playing-notes">
-                <span class="empty-message">No notes playing</span>
-            </div>
-
-        </section>
-
+        <div id="playing-notes">
+          <span class="empty-message">No notes playing</span>
+        </div>
+      </section>
     </main>
+  </body>
 
-</body>
-
-<footer>
-
-</footer>
-
+  <footer></footer>
 </html>

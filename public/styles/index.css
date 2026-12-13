@@ -3,41 +3,40 @@
 ======================================== */
 
 * {
-    box-sizing: border-box;
+  box-sizing: border-box;
 }
 
 body {
-    margin: 0;
-    padding: 30px;
-    background: #151522;
-    color: #eeeeff;
-    font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 30px;
+  background: #151522;
+  color: #eeeeff;
+  font-family: Arial, sans-serif;
 }
 
 .container {
-    max-width: 1400px;
-    margin: 0 auto;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 20px;
+  max-width: 1400px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
 }
 
 h1 {
-    grid-column: 1 / -1;
-    text-align: center;
-    margin: 0 0 20px;
+  grid-column: 1 / -1;
+  text-align: center;
+  margin: 0 0 20px;
 }
 
 h2 {
-    margin-top: 0;
-    margin-bottom: 20px;
+  margin-top: 0;
+  margin-bottom: 20px;
 }
 
 h3,
 h4 {
-    color: #eeeeff;
+  color: #eeeeff;
 }
-
 
 /* ========================================
    MAIN SECTIONS
@@ -50,12 +49,11 @@ h4 {
 .playing-section,
 .metronome-section,
 .recording-section {
-    background: #222235;
-    padding: 25px;
-    border-radius: 12px;
-    min-width: 0;
+  background: #222235;
+  padding: 25px;
+  border-radius: 12px;
+  min-width: 0;
 }
-
 
 /* ========================================
    SHARED CONTROLS
@@ -64,621 +62,616 @@ h4 {
 button,
 select,
 input {
-    font: inherit;
+  font: inherit;
 }
 
 button {
-    color: #eeeeff;
+  color: #eeeeff;
 }
 
 button:focus-visible,
 select:focus-visible,
 input:focus-visible {
-    outline: 2px solid #c7aaff;
-    outline-offset: 3px;
+  outline: 2px solid #c7aaff;
+  outline-offset: 3px;
 }
-
 
 /* ========================================
    MASTER VOLUME
 ======================================== */
 
 .volume-section {
-    grid-column: span 1;
+  grid-column: span 1;
 }
 
 .volume-section label {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 15px;
-    margin-bottom: 15px;
-    font-weight: bold;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 15px;
+  font-weight: bold;
 }
 
 #master-volume-value,
 #waveform-value,
 [id^="waveform-value-"],
 #metronome-volume-value {
-    color: #a47aff;
+  color: #a47aff;
 }
 
 #master-volume,
 #metronome-volume {
-    width: 100%;
-    cursor: pointer;
-    accent-color: #a47aff;
+  width: 100%;
+  cursor: pointer;
+  accent-color: #a47aff;
 }
-
 
 /* ========================================
    VERTICAL SLIDERS
 ======================================== */
 
 @supports (writing-mode: vertical-lr) {
-    #master-volume,
-    #metronome-volume,
-    .harmonic-controls input[type="range"] {
-        writing-mode: vertical-lr;
-        direction: rtl;
-    }
-    #master-volume,
-    #metronome-volume {
-        width: 35px;
-        height: 220px;
-    }
-    .harmonic-controls input[type="range"] {
-        width: 30px;
-        height: 120px;
-    }
+  #master-volume,
+  #metronome-volume,
+  .harmonic-controls input[type="range"] {
+    writing-mode: vertical-lr;
+    direction: rtl;
+  }
+  #master-volume,
+  #metronome-volume {
+    width: 35px;
+    height: 220px;
+  }
+  .harmonic-controls input[type="range"] {
+    width: 30px;
+    height: 120px;
+  }
 }
-
 
 /* ========================================
    FIREFOX: HORIZONTAL SLIDERS
 ======================================== */
 
 @-moz-document url-prefix() {
-    #master-volume,
-    #metronome-volume,
-    .harmonic-controls input[type="range"] {
-        writing-mode: horizontal-tb;
-        direction: ltr;
-        width: 100%;
-        height: auto;
-    }
+  #master-volume,
+  #metronome-volume,
+  .harmonic-controls input[type="range"] {
+    writing-mode: horizontal-tb;
+    direction: ltr;
+    width: 100%;
+    height: auto;
+  }
 }
-
 
 /* ========================================
    WAVEFORM SECTION
 ======================================== */
 
 .waveform-section {
-    grid-column: span 2;
+  grid-column: span 2;
 }
 
 .oscillator-waveforms {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
 
 .oscillator-waveform {
-    min-width: 0;
-    padding: 12px;
-    background: #151522;
-    border-radius: 8px;
+  min-width: 0;
+  padding: 12px;
+  background: #151522;
+  border-radius: 8px;
 }
 
 .oscillator-waveform h3 {
-    margin-top: 0;
-    font-size: 16px;
+  margin-top: 0;
+  font-size: 16px;
 }
 
 .oscillator-waveform label {
-    font-size: 14px;
-    font-weight: bold;
+  font-size: 14px;
+  font-weight: bold;
 }
 
 .waveform-type {
-    width: 100%;
-    margin-top: 8px;
-    padding: 10px;
-    border: 2px solid #7048bd;
-    border-radius: 8px;
-    background: #151522;
-    color: #eeeeff;
-    font-size: 14px;
-    cursor: pointer;
-    transition: border-color 0.2s, box-shadow 0.2s;
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px;
+  border: 2px solid #7048bd;
+  border-radius: 8px;
+  background: #151522;
+  color: #eeeeff;
+  font-size: 14px;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 
 .waveform-type:hover {
-    border-color: #a47aff;
+  border-color: #a47aff;
 }
 
 .waveform-type:focus {
-    outline: none;
-    border-color: #c7aaff;
-    box-shadow: 0 0 0 3px rgba(164, 122, 255, 0.2);
+  outline: none;
+  border-color: #c7aaff;
+  box-shadow: 0 0 0 3px rgba(164, 122, 255, 0.2);
 }
 
 .waveform-type option {
-    background: #222235;
-    color: #eeeeff;
+  background: #222235;
+  color: #eeeeff;
 }
-
 
 /* ========================================
    CUSTOM WAVEFORM
 ======================================== */
 
 .custom-waveform-section {
-    margin-top: 12px;
-    padding: 12px;
-    border: 1px solid #555;
-    border-radius: 8px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #555;
+  border-radius: 8px;
 }
 
 .custom-waveform-section[hidden] {
-    display: none;
+  display: none;
 }
 
 .custom-waveform-section h4 {
-    margin-top: 0;
-    font-size: 14px;
+  margin-top: 0;
+  font-size: 14px;
 }
 
 .custom-waveform-section p {
-    color: #aaaabd;
-    font-size: 13px;
+  color: #aaaabd;
+  font-size: 13px;
 }
 
 .harmonic-controls {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .harmonic-control {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
 }
 
 .harmonic-control label {
-    text-align: center;
-    font-size: 11px;
+  text-align: center;
+  font-size: 11px;
 }
 
 .harmonic-control input[type="range"] {
-    width: 100%;
-    max-width: 100px;
-    cursor: pointer;
-    accent-color: #a47aff;
+  width: 100%;
+  max-width: 100px;
+  cursor: pointer;
+  accent-color: #a47aff;
 }
 
 .reset-waveform {
-    width: 100%;
-    margin-top: 12px;
-    padding: 8px;
-    border: none;
-    border-radius: 6px;
-    background: #7048bd;
-    color: white;
-    cursor: pointer;
-    transition: background 0.2s;
+  width: 100%;
+  margin-top: 12px;
+  padding: 8px;
+  border: none;
+  border-radius: 6px;
+  background: #7048bd;
+  color: white;
+  cursor: pointer;
+  transition: background 0.2s;
 }
 
 .reset-waveform:hover {
-    background: #a47aff;
+  background: #a47aff;
 }
-
 
 /* ========================================
    FX SECTION
 ======================================== */
 
 .fx-section {
-    grid-column: span 2;
-    position: relative;
-    overflow: hidden;
-    min-height: 240px;
-    background: #222235;
-    border-radius: 10px;
-    padding: 25px;
+  grid-column: span 2;
+  position: relative;
+  overflow: hidden;
+  min-height: 240px;
+  background: #222235;
+  border-radius: 10px;
+  padding: 25px;
 }
 
 .fx-oscillator-tabs {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 16px;
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
 }
 
 .fx-tab {
-    flex: 1;
-    min-width: 0;
-    padding: 10px 8px;
-    border: 1px solid #55556d;
-    border-radius: 6px;
-    background: #151522;
-    color: #eeeeff;
-    cursor: pointer;
-    transition: background 0.2s, border-color 0.2s;
+  flex: 1;
+  min-width: 0;
+  padding: 10px 8px;
+  border: 1px solid #55556d;
+  border-radius: 6px;
+  background: #151522;
+  color: #eeeeff;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
 }
 
 .fx-tab:hover {
-    border-color: #a47aff;
+  border-color: #a47aff;
 }
 
 .fx-tab.active {
-    background: #7048bd;
-    border-color: #a47aff;
-    color: white;
+  background: #7048bd;
+  border-color: #a47aff;
+  color: white;
 }
 
 .fx-rack {
-    min-width: 0;
+  min-width: 0;
 }
 
 .fx-rack h3 {
-    margin-top: 0;
-    font-size: 16px;
+  margin-top: 0;
+  font-size: 16px;
 }
 
 .fx-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
 }
 
 .fx-item {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-    padding: 12px;
-    background: #151522;
-    border: 1px solid #38384e;
-    border-radius: 8px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px;
+  background: #151522;
+  border: 1px solid #38384e;
+  border-radius: 8px;
 }
 
 .fx-item-name {
-    flex: 1;
-    min-width: 80px;
-    font-weight: bold;
+  flex: 1;
+  min-width: 80px;
+  font-weight: bold;
 }
 
 .fx-item button {
-    padding: 7px 10px;
-    border: 1px solid #55556d;
-    border-radius: 6px;
-    background: #222235;
-    color: #eeeeff;
-    cursor: pointer;
-    transition: background 0.2s, border-color 0.2s;
+  padding: 7px 10px;
+  border: 1px solid #55556d;
+  border-radius: 6px;
+  background: #222235;
+  color: #eeeeff;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
 }
 
 .fx-item button:hover {
-    border-color: #a47aff;
-    background: #38304f;
+  border-color: #a47aff;
+  background: #38304f;
 }
 
 .fx-bypass.active {
-    background: #7048bd;
-    border-color: #a47aff;
-    color: white;
+  background: #7048bd;
+  border-color: #a47aff;
+  color: white;
 }
-
 
 /* FX SETTINGS OVERLAY */
 
 .fx-settings-overlay {
-    position: absolute;
-    inset: 0;
-    z-index: 10;
-    padding: 20px;
-    background: rgba(21, 21, 34, 0.98);
-    overflow-y: auto;
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  padding: 20px;
+  background: rgba(21, 21, 34, 0.98);
+  overflow-y: auto;
 }
 
 .fx-settings-overlay[hidden] {
-    display: none;
+  display: none;
 }
 
 .fx-settings-panel {
-    width: 100%;
-    min-height: 100%;
+  width: 100%;
+  min-height: 100%;
 }
 
 .fx-settings-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    border-bottom: 1px solid #44445a;
-    margin-bottom: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid #44445a;
+  margin-bottom: 16px;
 }
 
 .fx-settings-header h3 {
-    margin: 10px 0;
+  margin: 10px 0;
 }
 
 .fx-settings-header button {
-    font-size: 1.5rem;
-    border: none;
-    background: transparent;
-    color: white;
-    cursor: pointer;
+  font-size: 1.5rem;
+  border: none;
+  background: transparent;
+  color: white;
+  cursor: pointer;
 }
 
 .fx-parameter {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
 }
 
 .fx-parameter label {
-    font-size: 14px;
-    font-weight: bold;
+  font-size: 14px;
+  font-weight: bold;
 }
 
 .fx-parameter input {
-    width: 100%;
-    accent-color: #a47aff;
+  width: 100%;
+  accent-color: #a47aff;
 }
 
 .fx-parameter select {
-    width: 100%;
-    padding: 8px;
-    border: 1px solid #55556d;
-    border-radius: 6px;
-    background: #222235;
-    color: #eeeeff;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #55556d;
+  border-radius: 6px;
+  background: #222235;
+  color: #eeeeff;
 }
-
 
 /* ========================================
    METRONOME
 ======================================== */
 
 .metronome-section {
-    grid-column: span 2;
+  grid-column: span 2;
 }
 
 .metronome-controls {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 #bpm-input {
-    width: 80px;
-    padding: 8px;
-    font-size: 18px;
-    border: 1px solid #55556d;
-    border-radius: 6px;
-    background: #151522;
-    color: #eeeeff;
+  width: 80px;
+  padding: 8px;
+  font-size: 18px;
+  border: 1px solid #55556d;
+  border-radius: 6px;
+  background: #151522;
+  color: #eeeeff;
 }
 
 .metronome-controls button {
-    padding: 10px 20px;
-    border: none;
-    border-radius: 6px;
-    background: #7048bd;
-    color: white;
-    cursor: pointer;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 6px;
+  background: #7048bd;
+  color: white;
+  cursor: pointer;
 }
 
 .metronome-controls button:hover {
-    background: #a47aff;
+  background: #a47aff;
 }
 
 .metronome-controls button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
+  opacity: 0.5;
+  cursor: not-allowed;
 }
-
 
 /* ========================================
    RECORDING
 ======================================== */
 
 .recording-section {
-    grid-column: span 2;
+  grid-column: span 2;
 }
 
 .recording-section button {
-    padding: 10px 18px;
-    border: none;
-    border-radius: 8px;
-    background: #7048bd;
-    color: white;
-    cursor: pointer;
-    margin-right: 8px;
-    margin-bottom: 8px;
-    transition: background 0.2s;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 8px;
+  background: #7048bd;
+  color: white;
+  cursor: pointer;
+  margin-right: 8px;
+  margin-bottom: 8px;
+  transition: background 0.2s;
 }
 
 .recording-section button:hover:not(:disabled) {
-    background: #a47aff;
+  background: #a47aff;
 }
 
 .recording-section button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 #recording-download {
-    display: inline-block;
-    color: #c7aaff;
-    margin-top: 10px;
+  display: inline-block;
+  color: #c7aaff;
+  margin-top: 10px;
 }
 
 #recording-download[hidden] {
-    display: none;
+  display: none;
 }
-
 
 /* ========================================
    KEYBOARD
 ======================================== */
 
 .keyboard-section {
-    grid-column: 1 / -1;
+  grid-column: 1 / -1;
 }
 
 .keyboard {
-    display: grid;
-    grid-template-columns: repeat(9, minmax(0, 1fr));
-    gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .piano-key {
-    min-width: 0;
-    min-height: 150px;
-    border: 2px solid #aaaabb;
-    border-radius: 8px;
-    background: #eeeeff;
-    color: #222235;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: space-between;
-    padding: 15px 5px;
-    cursor: pointer;
-    transition: background 0.08s, transform 0.08s;
+  min-width: 0;
+  min-height: 150px;
+  border: 2px solid #aaaabb;
+  border-radius: 8px;
+  background: #eeeeff;
+  color: #222235;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 5px;
+  cursor: pointer;
+  transition:
+    background 0.08s,
+    transform 0.08s;
 }
 
 .piano-key:hover {
-    background: #d6ccff;
+  background: #d6ccff;
 }
 
 .piano-key.active {
-    background: #a47aff;
-    color: white;
-    border-color: #c7aaff;
-    transform: translateY(5px);
+  background: #a47aff;
+  color: white;
+  border-color: #c7aaff;
+  transform: translateY(5px);
 }
 
 .computer-key {
-    font-size: 22px;
-    font-weight: bold;
+  font-size: 22px;
+  font-weight: bold;
 }
 
 .note-name {
-    font-size: 15px;
-    font-weight: bold;
+  font-size: 15px;
+  font-weight: bold;
 }
 
 .keyboard-instructions {
-    color: #aaaabd;
-    font-size: 13px;
-    margin-top: 20px;
+  color: #aaaabd;
+  font-size: 13px;
+  margin-top: 20px;
 }
-
 
 /* ========================================
    CURRENTLY PLAYING
 ======================================== */
 
 .playing-section {
-    grid-column: 1 / -1;
+  grid-column: 1 / -1;
 }
 
 #playing-notes {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    min-height: 40px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-height: 40px;
 }
 
 .note-indicator {
-    background: #7048bd;
-    color: white;
-    border-radius: 8px;
-    padding: 12px 18px;
-    font-weight: bold;
+  background: #7048bd;
+  color: white;
+  border-radius: 8px;
+  padding: 12px 18px;
+  font-weight: bold;
 }
 
 .empty-message {
-    color: #9999aa;
+  color: #9999aa;
 }
-
 
 /* ========================================
    RESPONSIVE: TABLET
 ======================================== */
 
 @media (max-width: 900px) {
-    .container {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .waveform-section,
-    .fx-section,
-    .keyboard-section,
-    .playing-section,
-    .metronome-section,
-    .recording-section {
-        grid-column: 1 / -1;
-    }
-    .oscillator-waveforms {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
+  .container {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .waveform-section,
+  .fx-section,
+  .keyboard-section,
+  .playing-section,
+  .metronome-section,
+  .recording-section {
+    grid-column: 1 / -1;
+  }
+  .oscillator-waveforms {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
-
 
 /* ========================================
    RESPONSIVE: MOBILE
 ======================================== */
 
 @media (max-width: 600px) {
-    body {
-        padding: 15px;
-    }
-    .container {
-        grid-template-columns: 1fr;
-        gap: 15px;
-    }
-    .volume-section,
-    .waveform-section,
-    .fx-section,
-    .metronome-section,
-    .recording-section,
-    .keyboard-section,
-    .playing-section {
-        grid-column: 1;
-        padding: 18px;
-    }
-    .oscillator-waveforms {
-        grid-template-columns: 1fr;
-    }
-    .fx-oscillator-tabs {
-        flex-wrap: wrap;
-    }
-    .fx-tab {
-        flex-basis: 30%;
-    }
-    .fx-item {
-        gap: 8px;
-    }
-    .fx-item-name {
-        flex-basis: 100%;
-    }
-    .keyboard {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    .harmonic-controls {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .piano-key {
-        min-height: 120px;
-    }
+  body {
+    padding: 15px;
+  }
+  .container {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+  .volume-section,
+  .waveform-section,
+  .fx-section,
+  .metronome-section,
+  .recording-section,
+  .keyboard-section,
+  .playing-section {
+    grid-column: 1;
+    padding: 18px;
+  }
+  .oscillator-waveforms {
+    grid-template-columns: 1fr;
+  }
+  .fx-oscillator-tabs {
+    flex-wrap: wrap;
+  }
+  .fx-tab {
+    flex-basis: 30%;
+  }
+  .fx-item {
+    gap: 8px;
+  }
+  .fx-item-name {
+    flex-basis: 100%;
+  }
+  .keyboard {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .harmonic-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .piano-key {
+    min-height: 120px;
+  }
 }
