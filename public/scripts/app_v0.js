@@ -2061,4 +2061,8 @@ function initWindowEvents() {
 // APPLICATION STARTUP
 // -----------------------------------------------------------------------------
 
-document.addEventListener("DOMContentLoaded", initApp);
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initApp, { once: true });
+} else {
+  initApp();
+}
