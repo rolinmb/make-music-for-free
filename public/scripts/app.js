@@ -1,29 +1,5 @@
 "use strict";
 
-const AudioContextClass = window.AudioContext ?? window.webkitAudioContext;
-
-if (!AudioContextClass) {
-  throw new Error("Web Audio API is not supported by this browser.");
-}
-
-// USEFUL CONSTANTS
-const HARMONIC_NAMES = ["H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8"];
-
-const NUM_OSCILLATORS = 3;
-const NUM_HARMONICS = 8;
-
-const DEFAULT_HARMONICS = [1, 0, 0, 0, 0, 0, 0, 0];
-
-// -----------------------------------------------------------------------------
-// AUDIO GRAPH STATE
-// -----------------------------------------------------------------------------
-
-let masterAudioContext = null;
-let masterGain = null;
-let oscillatorGains = {};
-let metronomeGain = null;
-let recordingDestination = null;
-
 // -----------------------------------------------------------------------------
 // KEYBOARD / INSTRUMENT CONFIGURATION
 // -----------------------------------------------------------------------------
@@ -40,6 +16,13 @@ const notes = {
   o: { name: "D5", frequency: 587.33 },
 };
 
+const HARMONIC_NAMES = ["H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8"];
+
+const NUM_OSCILLATORS = 3;
+const NUM_HARMONICS = 8;
+
+const DEFAULT_HARMONICS = [1, 0, 0, 0, 0, 0, 0, 0];
+
 const oscillatorSettings = Array.from({ length: NUM_OSCILLATORS }, () => ({
   waveformType: "sine",
   harmonics: [...DEFAULT_HARMONICS],
@@ -52,6 +35,16 @@ const fxRouterConnections = Array.from({ length: NUM_OSCILLATORS }, () => []);
 
 const activeOscillators = new Map();
 const activeKeys = new Set();
+
+// -----------------------------------------------------------------------------
+// AUDIO GRAPH STATE
+// -----------------------------------------------------------------------------
+
+let masterAudioContext = null;
+let masterGain = null;
+let oscillatorGains = {};
+let metronomeGain = null;
+let recordingDestination = null;
 
 // -----------------------------------------------------------------------------
 // DOM REFERENCES
@@ -228,57 +221,57 @@ function getSliderGain(slider, fallback) {
 // -----------------------------------------------------------------------------
 
 function initAudio() {
-  if (!masterAudioContext) {
-    masterAudioContext = new AudioContextClass();
+  if (masterAudioContext) return;
 
-    oscillatorGains.osc1 = masterAudioContext.createGain();
-    oscillatorGains.osc2 = masterAudioContext.createGain();
-    oscillatorGains.osc3 = masterAudioContext.createGain();
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
 
-    oscillatorGains.osc1.gain.value = getSliderGain(
-      oscillatorVolumeSliders[0],
-      0.8,
-    );
-
-    oscillatorGains.osc2.gain.value = getSliderGain(
-      oscillatorVolumeSliders[1],
-      0,
-    );
-
-    oscillatorGains.osc3.gain.value = getSliderGain(
-      oscillatorVolumeSliders[2],
-      0,
-    );
-
-    masterGain = masterAudioContext.createGain();
-
-    masterGain.gain.value = getSliderGain(masterVolumeSlider, 0.5);
-
-    masterGain.connect(masterAudioContext.destination);
-
-    // Recording receives the master mix.
-    recordingDestination = masterAudioContext.createMediaStreamDestination();
-
-    masterGain.connect(recordingDestination);
-
-    // Metronome is excluded from recording.
-    metronomeGain = masterAudioContext.createGain();
-
-    metronomeGain.gain.value = getSliderGain(metronomeVolumeSlider, 0.8);
-
-    metronomeGain.connect(masterAudioContext.destination);
-
-    // Initialize all three FX routing chains.
-    for (let i = 0; i < NUM_OSCILLATORS; i++) {
-      rebuildFxChain(i);
-    }
+  if (!AudioContextClass) {
+    throw new Error("This browser does not support the Web Audio API.");
   }
 
-  if (masterAudioContext.state === "suspended") {
-    return masterAudioContext.resume();
-  }
+  masterAudioContext = new AudioContextClass();
 
-  return Promise.resolve();
+  oscillatorGains.osc1 = masterAudioContext.createGain();
+  oscillatorGains.osc2 = masterAudioContext.createGain();
+  oscillatorGains.osc3 = masterAudioContext.createGain();
+
+  oscillatorGains.osc1.gain.value = getSliderGain(
+    oscillatorVolumeSliders[0],
+    0.8,
+  );
+
+  oscillatorGains.osc2.gain.value = getSliderGain(
+    oscillatorVolumeSliders[1],
+    0,
+  );
+
+  oscillatorGains.osc3.gain.value = getSliderGain(
+    oscillatorVolumeSliders[2],
+    0,
+  );
+
+  masterGain = masterAudioContext.createGain();
+
+  masterGain.gain.value = getSliderGain(masterVolumeSlider, 0.5);
+
+  masterGain.connect(masterAudioContext.destination);
+
+  // Recording receives the master mix.
+  recordingDestination = masterAudioContext.createMediaStreamDestination();
+
+  masterGain.connect(recordingDestination);
+
+  // Metronome is connected directly to speakers, not recording.
+  metronomeGain = masterAudioContext.createGain();
+
+  metronomeGain.gain.value = getSliderGain(metronomeVolumeSlider, 0.8);
+
+  metronomeGain.connect(masterAudioContext.destination);
+
+  // Empty FX chains initially route directly to master gain.
+  for (let i = 0; i < NUM_OSCILLATORS; i++) {
+    rebuildFxChain(i);
+  }
 }
 
 function getOscillatorGain(index) {
@@ -1107,7 +1100,7 @@ function initFxUI() {
   closeFxSettingsButton = document.createElement("button");
   closeFxSettingsButton.type = "button";
   closeFxSettingsButton.id = "close-fx-settings";
-  closeFxSettingsButton.textContent = "x";
+  closeFxSettingsButton.textContent = "×";
 
   closeFxSettingsButton.setAttribute("aria-label", "Close effect settings");
 
@@ -1141,7 +1134,11 @@ async function addSelectedEffect() {
   if (!fxAddSelect) return;
 
   try {
-    await initAudio();
+    initAudio();
+
+    if (masterAudioContext.state === "suspended") {
+      await masterAudioContext.resume();
+    }
 
     const effect = createEffect(fxAddSelect.value);
 
@@ -1403,7 +1400,11 @@ async function startMetronome() {
   }
 
   try {
-    await initAudio();
+    initAudio();
+
+    if (masterAudioContext.state === "suspended") {
+      await masterAudioContext.resume();
+    }
 
     playClick();
 
@@ -1539,7 +1540,11 @@ async function startRecording() {
   isStartingRecording = true;
 
   try {
-    await initAudio();
+    initAudio();
+
+    if (masterAudioContext.state === "suspended") {
+      await masterAudioContext.resume();
+    }
 
     const selectedFormat = availableRecordingFormats.find(
       (format) => format.value === recordingFormatSelect?.value,
@@ -1827,7 +1832,11 @@ async function playNote(key) {
   }
 
   try {
-    await initAudio();
+    initAudio();
+
+    if (masterAudioContext.state === "suspended") {
+      await masterAudioContext.resume();
+    }
 
     // A key may have been released while resume() was pending.
     if (!activeKeys.has(key) || activeOscillators.has(key)) {
@@ -1921,7 +1930,7 @@ function stopNote(key) {
 // -----------------------------------------------------------------------------
 
 function initKeyboardControls() {
-  document.addEventListener("keydown", async (event) => {
+  document.addEventListener("keydown", (event) => {
     // Ignore keyboard shortcuts involving modifier keys.
     if (event.ctrlKey || event.altKey || event.metaKey) {
       return;
@@ -1938,19 +1947,17 @@ function initKeyboardControls() {
 
     const key = event.key.toLowerCase();
 
-    if (!notes[key] || activeKeys.has(key) || event.repeat) {
-      return;
-    }
+    if (!notes[key]) return;
 
     event.preventDefault();
 
+    if (event.repeat || activeKeys.has(key)) {
+      return;
+    }
+
     activeKeys.add(key);
 
-    try {
-      await playNote(key);
-    } catch (error) {
-      console.error("Unable to play note:", error);
-    }
+    playNote(key);
   });
 
   document.addEventListener("keyup", (event) => {
