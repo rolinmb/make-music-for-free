@@ -1,4 +1,6 @@
 {
+  "installCommand": "true",
+  "buildCommand": "true",
   "outputDirectory": "public",
   "rewrites": [{ "source": "/", "destination": "/final_index.html" }],
   "headers": [
