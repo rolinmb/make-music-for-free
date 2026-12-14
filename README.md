@@ -2,4 +2,4 @@ This is a re-implementation and culmination of my free web synthesizers and audi
 
 Use the application (app v0 ^ driver v0) [here](https://make-music-for-free.vercel.app/)
 
-app v1 otw; will use driver v0. no intent to update driver v0
+app v1.1 OTW; no intent to update driver v0 ... yet ...
