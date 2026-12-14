@@ -35,7 +35,7 @@ const EFFECT_TYPE_IDS = {
   reverb: 4,
 };
 
-const WASM_URL = "wasm/driver_v0.wasm";
+const WASM_URL = "prod_wasm/driver_v0.wasm";
 const MAX_FX_SLOTS = 8;
 
 const NUM_OSCILLATORS = 3;
