@@ -1,0 +1,12 @@
+{
+  "rewrites": [{ "source": "/", "destination": "/final_index.html" }],
+  "headers": [
+    {
+      "source": "/(.*)\\.wasm",
+      "headers": [
+        { "key": "Content-Type", "value": "application/wasm" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" }
+      ]
+    }
+  ]
+}

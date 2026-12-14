@@ -16,7 +16,27 @@ const notes = {
   o: { name: "D5", frequency: 587.33 },
 };
 
-const HARMONIC_NAMES = ["H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8"];
+const NOTE_IDS = Object.fromEntries(
+  Object.keys(notes).map((key, index) => [key, index + 1]),
+);
+
+const WAVEFORM_IDS = {
+  sine: 0,
+  square: 1,
+  sawtooth: 2,
+  triangle: 3,
+  custom: 4,
+};
+
+const EFFECT_TYPE_IDS = {
+  filter: 1,
+  delay: 2,
+  distortion: 3,
+  reverb: 4,
+};
+
+const WASM_URL = "dev_wasm/dev_driver_v0.wasm"; //dev_driver_v1;
+const MAX_FX_SLOTS = 8;
 
 const NUM_OSCILLATORS = 3;
 const NUM_HARMONICS = 8;
@@ -28,23 +48,29 @@ const oscillatorSettings = Array.from({ length: NUM_OSCILLATORS }, () => ({
   harmonics: [...DEFAULT_HARMONICS],
 }));
 
-// Each index maps to oscillatorGains.osc1 / osc2 / osc3 respectively.
+// Each index maps to oscillator channel 0 / 1 / 2 in driver.wasm.
 const fxChains = Array.from({ length: NUM_OSCILLATORS }, () => []);
 
-const fxRouterConnections = Array.from({ length: NUM_OSCILLATORS }, () => []);
-
-const activeOscillators = new Map();
+const activeNotes = new Set();
 const activeKeys = new Set();
 
 // -----------------------------------------------------------------------------
-// AUDIO GRAPH STATE
+// AUDIO GRAPH & WASM ENGINE STATE
 // -----------------------------------------------------------------------------
 
 let masterAudioContext = null;
 let masterGain = null;
-let oscillatorGains = {};
 let metronomeGain = null;
 let recordingDestination = null;
+
+let wasmBytesPromise = null;
+let wasmAudioNode = null;
+let wasmWorkletPort = null;
+let wasmDirectInstance = null;
+let wasmDirectOutPtr = 0;
+let wasmReady = false;
+let wasmInitPromise = null;
+const pendingWasmCalls = [];
 
 // -----------------------------------------------------------------------------
 // DOM REFERENCES
@@ -102,32 +128,6 @@ let recordingUrl = null;
 let isStartingRecording = false;
 
 // -----------------------------------------------------------------------------
-// RECORDING FORMATS
-// -----------------------------------------------------------------------------
-
-const DEFAULT_FORMATS = [
-  {
-    value: "ogg",
-    label: "Ogg (.ogg)",
-    mimeType: "audio/ogg;codecs=opus",
-    extension: "ogg",
-  },
-  {
-    value: "m4a",
-    label: "M4A (.m4a)",
-    mimeType: "audio/mp4;codecs=mp4a.40.2",
-    extension: "m4a",
-  },
-];
-
-const WAV_FORMAT = {
-  value: "wav",
-  label: "WAV (.wav)",
-  mimeType: "audio/wav",
-  extension: "wav",
-};
-
-// -----------------------------------------------------------------------------
 // APP INITIALIZATION
 // -----------------------------------------------------------------------------
 
@@ -170,6 +170,11 @@ async function initApp() {
   recordingDownload = document.getElementById("recording-download");
   recordingStatus = document.getElementById("recording-status");
 
+  // Begin fetching driver.wasm early so it is ready on first note/interaction.
+  preloadWasmBytes().catch((error) => {
+    console.error("Failed to preload driver.wasm:", error);
+  });
+
   initVolumeControls();
   initWaveformControls();
   initFxUI();
@@ -199,109 +204,272 @@ function getSliderGain(slider, fallback) {
 }
 
 // -----------------------------------------------------------------------------
+// WASM DRIVER BRIDGE (AUDIOWORKLET + SCRIPTPROCESSOR FALLBACK)
+// -----------------------------------------------------------------------------
+
+function preloadWasmBytes() {
+  if (!wasmBytesPromise) {
+    wasmBytesPromise = fetch(WASM_URL).then((response) => {
+      if (!response.ok) {
+        throw new Error(`Unable to load ${WASM_URL} (${response.status})`);
+      }
+      return response.arrayBuffer();
+    });
+  }
+  return wasmBytesPromise;
+}
+
+function wasmCall(fn, ...args) {
+  if (!wasmReady) {
+    pendingWasmCalls.push({ fn, args });
+    return;
+  }
+
+  if (wasmWorkletPort) {
+    wasmWorkletPort.postMessage({ type: "call", fn, args });
+  } else if (
+    wasmDirectInstance &&
+    typeof wasmDirectInstance.exports[fn] === "function"
+  ) {
+    wasmDirectInstance.exports[fn](...args);
+  }
+}
+
+function flushPendingWasmCalls() {
+  while (pendingWasmCalls.length > 0) {
+    const { fn, args } = pendingWasmCalls.shift();
+    wasmCall(fn, ...args);
+  }
+}
+
+function syncAllWasmState() {
+  for (let i = 0; i < NUM_OSCILLATORS; i++) {
+    const defaultVol = i === 0 ? 0.8 : 0;
+    const vol = getSliderGain(oscillatorVolumeSliders[i], defaultVol);
+    wasmCall("set_channel_volume", i, vol);
+
+    const waveId = WAVEFORM_IDS[oscillatorSettings[i].waveformType] ?? 0;
+    wasmCall("set_voice_waveform", i, waveId);
+
+    oscillatorSettings[i].harmonics.forEach((amp, hIdx) => {
+      wasmCall("set_harmonic", i, hIdx, Number(amp) || 0);
+    });
+
+    syncFxChainToWasm(i);
+  }
+}
+
+function buildWorkletProcessorSource() {
+  return `
+class WasmSynthProcessor extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.exports = null;
+    this.outPtr = 0;
+    this.capacity = 0;
+    this.port.onmessage = async (event) => {
+      const msg = event.data;
+      if (!msg) return;
+      if (msg.type === "init") {
+        try {
+          const { instance } = await WebAssembly.instantiate(msg.wasmBytes);
+          this.exports = instance.exports;
+          this.exports.audio_init(msg.sampleRate);
+          this.outPtr = this.exports.get_output_buffer();
+          this.capacity = this.exports.get_output_capacity();
+          this.port.postMessage({ type: "ready" });
+        } catch (err) {
+          this.port.postMessage({ type: "error", message: String(err) });
+        }
+      } else if (msg.type === "call" && this.exports) {
+        const fn = this.exports[msg.fn];
+        if (typeof fn === "function") {
+          fn(...msg.args);
+        }
+      }
+    };
+  }
+
+  process(_inputs, outputs) {
+    const output = outputs[0];
+    if (!output || output.length === 0) return true;
+    const left = output[0];
+    const right = output[1] || output[0];
+    const frames = left.length;
+
+    if (!this.exports) {
+      left.fill(0);
+      if (right !== left) right.fill(0);
+      return true;
+    }
+
+    let offset = 0;
+    while (offset < frames) {
+      const chunk = Math.min(frames - offset, this.capacity || 2048);
+      const written = this.exports.process_audio(chunk, this.outPtr);
+      const buf = new Float32Array(
+        this.exports.memory.buffer,
+        this.outPtr,
+        written * 2,
+      );
+      for (let i = 0; i < written; i++) {
+        left[offset + i] = buf[i * 2];
+        if (right !== left) {
+          right[offset + i] = buf[i * 2 + 1];
+        }
+      }
+      offset += written || chunk;
+    }
+    return true;
+  }
+}
+registerProcessor("wasm-synth-processor", WasmSynthProcessor);
+`;
+}
+
+async function initWasmEngine() {
+  if (wasmInitPromise) return wasmInitPromise;
+
+  wasmInitPromise = (async () => {
+    const wasmBytes = await preloadWasmBytes();
+
+    if (
+      masterAudioContext.audioWorklet &&
+      typeof AudioWorkletNode !== "undefined"
+    ) {
+      try {
+        const blob = new Blob([buildWorkletProcessorSource()], {
+          type: "application/javascript",
+        });
+        const workletUrl = URL.createObjectURL(blob);
+
+        try {
+          await masterAudioContext.audioWorklet.addModule(workletUrl);
+        } finally {
+          URL.revokeObjectURL(workletUrl);
+        }
+
+        const node = new AudioWorkletNode(
+          masterAudioContext,
+          "wasm-synth-processor",
+          {
+            numberOfInputs: 0,
+            numberOfOutputs: 1,
+            outputChannelCount: [2],
+          },
+        );
+
+        await new Promise((resolve, reject) => {
+          node.port.onmessage = (event) => {
+            if (event.data?.type === "ready") {
+              resolve();
+            } else if (event.data?.type === "error") {
+              reject(new Error(event.data.message));
+            }
+          };
+          // Clone buffer so fallback can still use wasmBytes if needed.
+          const copy = wasmBytes.slice(0);
+          node.port.postMessage(
+            {
+              type: "init",
+              wasmBytes: copy,
+              sampleRate: masterAudioContext.sampleRate,
+            },
+            [copy],
+          );
+        });
+
+        wasmAudioNode = node;
+        wasmWorkletPort = node.port;
+        wasmAudioNode.connect(masterGain);
+        wasmReady = true;
+        syncAllWasmState();
+        flushPendingWasmCalls();
+        return;
+      } catch (workletError) {
+        console.warn(
+          "AudioWorklet unavailable, falling back to ScriptProcessorNode:",
+          workletError,
+        );
+      }
+    }
+
+    // Fallback: ScriptProcessorNode on main thread
+    const { instance } = await WebAssembly.instantiate(wasmBytes.slice(0));
+    wasmDirectInstance = instance;
+    wasmDirectInstance.exports.audio_init(masterAudioContext.sampleRate);
+    wasmDirectOutPtr = wasmDirectInstance.exports.get_output_buffer();
+
+    const bufferSize = 1024;
+    const scriptNode = masterAudioContext.createScriptProcessor(
+      bufferSize,
+      0,
+      2,
+    );
+
+    scriptNode.onaudioprocess = (event) => {
+      const left = event.outputBuffer.getChannelData(0);
+      const right = event.outputBuffer.getChannelData(1);
+      const exports = wasmDirectInstance.exports;
+      const frames = left.length;
+      const capacity = exports.get_output_capacity();
+
+      let offset = 0;
+      while (offset < frames) {
+        const chunk = Math.min(frames - offset, capacity);
+        const written = exports.process_audio(chunk, wasmDirectOutPtr);
+        const buf = new Float32Array(
+          exports.memory.buffer,
+          wasmDirectOutPtr,
+          written * 2,
+        );
+        for (let i = 0; i < written; i++) {
+          left[offset + i] = buf[i * 2];
+          right[offset + i] = buf[i * 2 + 1];
+        }
+        offset += written || chunk;
+      }
+    };
+
+    wasmAudioNode = scriptNode;
+    wasmAudioNode.connect(masterGain);
+    wasmReady = true;
+    syncAllWasmState();
+    flushPendingWasmCalls();
+  })();
+
+  return wasmInitPromise;
+}
+
+// -----------------------------------------------------------------------------
 // SHARED AUDIO CONTEXT AND SIGNAL ROUTING
 // -----------------------------------------------------------------------------
 
 function initAudio() {
-  if (masterAudioContext) return;
+  if (!masterAudioContext) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
 
-  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-
-  if (!AudioContextClass) {
-    throw new Error("This browser does not support the Web Audio API.");
-  }
-
-  masterAudioContext = new AudioContextClass();
-
-  oscillatorGains.osc1 = masterAudioContext.createGain();
-  oscillatorGains.osc2 = masterAudioContext.createGain();
-  oscillatorGains.osc3 = masterAudioContext.createGain();
-
-  oscillatorGains.osc1.gain.value = getSliderGain(
-    oscillatorVolumeSliders[0],
-    0.8,
-  );
-
-  oscillatorGains.osc2.gain.value = getSliderGain(
-    oscillatorVolumeSliders[1],
-    0,
-  );
-
-  oscillatorGains.osc3.gain.value = getSliderGain(
-    oscillatorVolumeSliders[2],
-    0,
-  );
-
-  masterGain = masterAudioContext.createGain();
-
-  masterGain.gain.value = getSliderGain(masterVolumeSlider, 0.5);
-
-  masterGain.connect(masterAudioContext.destination);
-
-  // Recording receives the master mix.
-  recordingDestination = masterAudioContext.createMediaStreamDestination();
-
-  masterGain.connect(recordingDestination);
-
-  // Metronome is connected directly to speakers, not recording.
-  metronomeGain = masterAudioContext.createGain();
-
-  metronomeGain.gain.value = getSliderGain(metronomeVolumeSlider, 0.8);
-
-  metronomeGain.connect(masterAudioContext.destination);
-
-  // Empty FX chains initially route directly to master gain.
-  for (let i = 0; i < NUM_OSCILLATORS; i++) {
-    rebuildFxChain(i);
-  }
-}
-
-function getOscillatorGain(index) {
-  return oscillatorGains[`osc${index + 1}`];
-}
-
-function rebuildFxChain(oscillatorIndex) {
-  if (!masterAudioContext || !masterGain) return;
-
-  if (oscillatorIndex < 0 || oscillatorIndex >= NUM_OSCILLATORS) {
-    return;
-  }
-
-  const source = getOscillatorGain(oscillatorIndex);
-
-  if (!source) return;
-
-  // Disconnect only connections owned by this FX router.
-  for (const connection of fxRouterConnections[oscillatorIndex]) {
-    try {
-      connection.source.disconnect(connection.destination);
-    } catch (_) {
-      // Connection may already have been disconnected.
+    if (!AudioContextClass) {
+      throw new Error("This browser does not support the Web Audio API.");
     }
+
+    masterAudioContext = new AudioContextClass();
+
+    masterGain = masterAudioContext.createGain();
+    masterGain.gain.value = getSliderGain(masterVolumeSlider, 0.5);
+    masterGain.connect(masterAudioContext.destination);
+
+    // Recording receives the master mix.
+    recordingDestination = masterAudioContext.createMediaStreamDestination();
+    masterGain.connect(recordingDestination);
+
+    // Metronome is connected directly to speakers, not recording.
+    metronomeGain = masterAudioContext.createGain();
+    metronomeGain.gain.value = getSliderGain(metronomeVolumeSlider, 0.8);
+    metronomeGain.connect(masterAudioContext.destination);
   }
 
-  fxRouterConnections[oscillatorIndex] = [];
-
-  let previousNode = source;
-
-  for (const effect of fxChains[oscillatorIndex]) {
-    if (!effect.enabled) continue;
-
-    connectRouted(previousNode, effect.input, oscillatorIndex);
-
-    previousNode = effect.output;
-  }
-
-  connectRouted(previousNode, masterGain, oscillatorIndex);
-}
-
-function connectRouted(source, destination, oscillatorIndex) {
-  source.connect(destination);
-
-  fxRouterConnections[oscillatorIndex].push({
-    source,
-    destination,
-  });
+  return initWasmEngine();
 }
 
 // -----------------------------------------------------------------------------
@@ -343,7 +511,7 @@ function initVolumeControls() {
     slider.addEventListener("input", () => {
       const value = Number(slider.value) / 100;
 
-      setOscillatorVolume(`osc${index + 1}`, value);
+      setOscillatorVolume(index, value);
 
       if (display) {
         display.textContent = `${slider.value}%`;
@@ -374,16 +542,9 @@ function initVolumeControls() {
   }
 }
 
-function setOscillatorVolume(oscillatorName, volume) {
-  const gainNode = oscillatorGains[oscillatorName];
-
-  if (!gainNode || !masterAudioContext) return;
-
-  gainNode.gain.setTargetAtTime(
-    Math.max(0, Math.min(1, volume)),
-    masterAudioContext.currentTime,
-    0.015,
-  );
+function setOscillatorVolume(oscillatorIndex, volume) {
+  const clamped = Math.max(0, Math.min(1, volume));
+  wasmCall("set_channel_volume", oscillatorIndex, clamped);
 }
 
 // -----------------------------------------------------------------------------
@@ -434,9 +595,6 @@ function createHarmonicControls(panel) {
   });
 }
 
-// Expected panel structure:
-// .oscillator-waveform[data-oscillator="0"], [data-oscillator="1"], etc.
-
 function initWaveformControls() {
   waveformPanels.forEach((panel, panelPosition) => {
     const index = getPanelOscillatorIndex(panel, panelPosition);
@@ -449,7 +607,6 @@ function initWaveformControls() {
 
     const customSection = panel.querySelector(".custom-waveform-section");
 
-    // Generate the eight harmonic sliders before retrieving them.
     createHarmonicControls(panel);
 
     const harmonicInputs = getHarmonicInputs(panel);
@@ -464,13 +621,11 @@ function initWaveformControls() {
       select.addEventListener("change", () => {
         const allowed = ["sine", "square", "sawtooth", "triangle", "custom"];
 
-        oscillatorSettings[index].waveformType = allowed.includes(select.value)
-          ? select.value
-          : "sine";
+        const type = allowed.includes(select.value) ? select.value : "sine";
+        oscillatorSettings[index].waveformType = type;
 
         updateWaveformPanel(panel, index);
-
-        updateActiveOscillators(index);
+        wasmCall("set_voice_waveform", index, WAVEFORM_IDS[type] ?? 0);
       });
     }
 
@@ -482,13 +637,9 @@ function initWaveformControls() {
       );
 
       input.addEventListener("input", () => {
-        oscillatorSettings[index].harmonics[harmonicIndex] = Number(
-          input.value,
-        );
-
-        if (oscillatorSettings[index].waveformType === "custom") {
-          updateActiveOscillators(index);
-        }
+        const amp = Number(input.value);
+        oscillatorSettings[index].harmonics[harmonicIndex] = amp;
+        wasmCall("set_harmonic", index, harmonicIndex, amp);
       });
     });
 
@@ -497,12 +648,10 @@ function initWaveformControls() {
         oscillatorSettings[index].harmonics = [...DEFAULT_HARMONICS];
 
         harmonicInputs.forEach((input, harmonicIndex) => {
-          input.value = String(DEFAULT_HARMONICS[harmonicIndex]);
+          const amp = DEFAULT_HARMONICS[harmonicIndex];
+          input.value = String(amp);
+          wasmCall("set_harmonic", index, harmonicIndex, amp);
         });
-
-        if (oscillatorSettings[index].waveformType === "custom") {
-          updateActiveOscillators(index);
-        }
       });
     }
 
@@ -573,43 +722,8 @@ function updateWaveformPanel(
   }
 }
 
-function createCustomWaveform(audioContext, oscillatorIndex) {
-  const real = new Float32Array(NUM_HARMONICS + 1);
-  const imag = new Float32Array(NUM_HARMONICS + 1);
-
-  oscillatorSettings[oscillatorIndex].harmonics.forEach((value, index) => {
-    imag[index + 1] = Number(value) || 0;
-  });
-
-  return audioContext.createPeriodicWave(real, imag, {
-    disableNormalization: false,
-  });
-}
-
-function applyWaveform(oscillator, oscillatorIndex) {
-  const type = oscillatorSettings[oscillatorIndex].waveformType;
-
-  if (type === "custom") {
-    oscillator.setPeriodicWave(
-      createCustomWaveform(masterAudioContext, oscillatorIndex),
-    );
-  } else {
-    oscillator.type = type;
-  }
-}
-
-function updateActiveOscillators(onlyIndex = null) {
-  activeOscillators.forEach((activeVoices) => {
-    activeVoices.forEach((voice, voiceIndex) => {
-      if (onlyIndex === null || voiceIndex === onlyIndex) {
-        applyWaveform(voice.osc, voiceIndex);
-      }
-    });
-  });
-}
-
 // -----------------------------------------------------------------------------
-// EFFECT CREATION
+// EFFECT DEFINITIONS & WASM SYNCHRONIZATION
 // -----------------------------------------------------------------------------
 
 const EFFECT_DEFINITIONS = {
@@ -714,248 +828,69 @@ const EFFECT_DEFINITIONS = {
 };
 
 function createEffect(type) {
-  if (!masterAudioContext) {
-    throw new Error("Initialize audio before adding an effect.");
-  }
-
   if (!EFFECT_DEFINITIONS[type]) {
     throw new Error(`Unknown effect type: ${type}`);
   }
 
-  const context = masterAudioContext;
-
-  const input = context.createGain();
-  const output = context.createGain();
-
-  const effect = {
+  return {
     id: `fx-${Date.now()}-${Math.random().toString(16).slice(2)}`,
-
     type,
-
     name: EFFECT_DEFINITIONS[type].name,
-
-    input,
-    output,
-
     enabled: true,
-
-    parameters: {},
-
     parameterValues: Object.fromEntries(
       EFFECT_DEFINITIONS[type].parameters.map((parameter) => [
         parameter.key,
         parameter.value,
       ]),
     ),
-
-    nodes: [],
-
-    destroy() {
-      this.nodes.forEach((node) => {
-        try {
-          node.disconnect();
-        } catch (_) {}
-      });
-
-      try {
-        this.input.disconnect();
-      } catch (_) {}
-
-      try {
-        this.output.disconnect();
-      } catch (_) {}
-    },
   };
-
-  if (type === "filter") {
-    const filter = context.createBiquadFilter();
-
-    filter.type = "lowpass";
-    filter.frequency.value = 5000;
-    filter.Q.value = 0.7;
-
-    input.connect(filter);
-    filter.connect(output);
-
-    effect.nodes.push(filter);
-
-    effect.parameters.frequency = filter.frequency;
-    effect.parameters.Q = filter.Q;
-
-    effect.filter = filter;
-  } else if (type === "delay") {
-    const delay = context.createDelay(2);
-    const feedback = context.createGain();
-    const wet = context.createGain();
-    const dry = context.createGain();
-
-    delay.delayTime.value = 0.25;
-    feedback.gain.value = 0.3;
-    wet.gain.value = 0.35;
-    dry.gain.value = 0.65;
-
-    input.connect(dry);
-    dry.connect(output);
-
-    input.connect(delay);
-    delay.connect(wet);
-    wet.connect(output);
-
-    delay.connect(feedback);
-    feedback.connect(delay);
-
-    effect.nodes.push(delay, feedback, wet, dry);
-
-    effect.parameters.delayTime = delay.delayTime;
-    effect.parameters.feedback = feedback.gain;
-    effect.parameters.mix = wet.gain;
-
-    effect.delay = delay;
-    effect.feedback = feedback;
-    effect.wet = wet;
-    effect.dry = dry;
-  } else if (type === "distortion") {
-    const shaper = context.createWaveShaper();
-    const wet = context.createGain();
-    const dry = context.createGain();
-
-    shaper.oversample = "4x";
-    shaper.curve = makeDistortionCurve(180);
-
-    wet.gain.value = 0.7;
-    dry.gain.value = 0.3;
-
-    input.connect(dry);
-    dry.connect(output);
-
-    input.connect(shaper);
-    shaper.connect(wet);
-    wet.connect(output);
-
-    effect.nodes.push(shaper, wet, dry);
-
-    effect.parameters.amount = {
-      set value(value) {
-        shaper.curve = makeDistortionCurve(value);
-      },
-
-      get value() {
-        return 180;
-      },
-    };
-
-    effect.parameters.mix = wet.gain;
-
-    effect.shaper = shaper;
-    effect.wet = wet;
-    effect.dry = dry;
-  } else if (type === "reverb") {
-    const convolver = context.createConvolver();
-    const wet = context.createGain();
-    const dry = context.createGain();
-
-    convolver.buffer = createImpulseResponse(context, 2);
-
-    wet.gain.value = 0.25;
-    dry.gain.value = 0.75;
-
-    input.connect(dry);
-    dry.connect(output);
-
-    input.connect(convolver);
-    convolver.connect(wet);
-    wet.connect(output);
-
-    effect.nodes.push(convolver, wet, dry);
-
-    effect.parameters.decay = {
-      set value(value) {
-        convolver.buffer = createImpulseResponse(context, value);
-      },
-
-      get value() {
-        return 2;
-      },
-    };
-
-    effect.parameters.mix = wet.gain;
-
-    effect.convolver = convolver;
-    effect.wet = wet;
-    effect.dry = dry;
-  }
-
-  return effect;
 }
 
-function makeDistortionCurve(amount) {
-  const samples = 44100;
-  const curve = new Float32Array(samples);
-
-  const k = Math.max(0, Number(amount) || 0);
-  const deg = Math.PI / 180;
-
-  for (let i = 0; i < samples; i++) {
-    const x = (i * 2) / samples - 1;
-
-    curve[i] = ((3 + k) * x * 20 * deg) / (Math.PI + k * Math.abs(x));
+function getEffectWasmParams(effect) {
+  const v = effect.parameterValues;
+  if (effect.type === "filter") {
+    return [v.frequency ?? 5000, v.Q ?? 0.7, 0];
   }
-
-  return curve;
+  if (effect.type === "delay") {
+    return [v.delayTime ?? 0.25, v.feedback ?? 0.3, v.mix ?? 0.35];
+  }
+  if (effect.type === "distortion") {
+    return [v.amount ?? 180, v.mix ?? 0.7, 0];
+  }
+  if (effect.type === "reverb") {
+    return [v.decay ?? 2, v.mix ?? 0.25, 0];
+  }
+  return [0, 0, 0];
 }
 
-function createImpulseResponse(context, duration) {
-  const length = Math.max(1, Math.floor(context.sampleRate * duration));
-
-  const impulse = context.createBuffer(2, length, context.sampleRate);
-
-  for (let channel = 0; channel < 2; channel++) {
-    const data = impulse.getChannelData(channel);
-
-    for (let i = 0; i < length; i++) {
-      const fade = Math.pow(1 - i / length, 2.5);
-
-      data[i] = (Math.random() * 2 - 1) * fade;
-    }
-  }
-
-  return impulse;
+function pushEffectSlotToWasm(oscillatorIndex, slot, effect) {
+  const typeId = EFFECT_TYPE_IDS[effect.type] ?? 0;
+  const [p1, p2, p3] = getEffectWasmParams(effect);
+  wasmCall(
+    "set_effect",
+    oscillatorIndex,
+    slot,
+    typeId,
+    effect.enabled ? 1 : 0,
+    p1,
+    p2,
+    p3,
+  );
 }
 
-function setEffectParameter(effect, key, value) {
+function syncFxChainToWasm(oscillatorIndex) {
+  wasmCall("clear_effects", oscillatorIndex);
+  const chain = fxChains[oscillatorIndex];
+  for (let slot = 0; slot < Math.min(chain.length, MAX_FX_SLOTS); slot++) {
+    pushEffectSlotToWasm(oscillatorIndex, slot, chain[slot]);
+  }
+}
+
+function setEffectParameter(oscillatorIndex, effect, key, value) {
   effect.parameterValues[key] = Number(value);
-
-  if (effect.type === "distortion" && key === "amount") {
-    effect.shaper.curve = makeDistortionCurve(value);
-    return;
-  }
-
-  if (effect.type === "reverb" && key === "decay") {
-    effect.convolver.buffer = createImpulseResponse(masterAudioContext, value);
-
-    return;
-  }
-
-  const parameter = effect.parameters[key];
-
-  if (!parameter) return;
-
-  const now = masterAudioContext.currentTime;
-
-  if (typeof parameter.setTargetAtTime === "function") {
-    parameter.setTargetAtTime(Number(value), now, 0.015);
-  } else {
-    parameter.value = Number(value);
-  }
-
-  // Keep dry/wet levels balanced for parallel effects.
-  if (
-    (effect.type === "delay" ||
-      effect.type === "distortion" ||
-      effect.type === "reverb") &&
-    key === "mix"
-  ) {
-    effect.dry.gain.setTargetAtTime(1 - Number(value), now, 0.015);
+  const slot = fxChains[oscillatorIndex].indexOf(effect);
+  if (slot !== -1 && slot < MAX_FX_SLOTS) {
+    pushEffectSlotToWasm(oscillatorIndex, slot, effect);
   }
 }
 
@@ -1116,8 +1051,15 @@ function selectFxOscillator(index) {
 async function addSelectedEffect() {
   if (!fxAddSelect) return;
 
+  if (fxChains[activeFxOscillator].length >= MAX_FX_SLOTS) {
+    if (recordingStatus) {
+      recordingStatus.textContent = `Maximum of ${MAX_FX_SLOTS} effects per oscillator.`;
+    }
+    return;
+  }
+
   try {
-    initAudio();
+    await initAudio();
 
     if (masterAudioContext.state === "suspended") {
       await masterAudioContext.resume();
@@ -1127,7 +1069,7 @@ async function addSelectedEffect() {
 
     fxChains[activeFxOscillator].push(effect);
 
-    rebuildFxChain(activeFxOscillator);
+    syncFxChainToWasm(activeFxOscillator);
     renderFxRacks();
   } catch (error) {
     console.error("Unable to add effect:", error);
@@ -1182,7 +1124,7 @@ function renderFxRacks() {
         () => {
           effect.enabled = !effect.enabled;
 
-          rebuildFxChain(oscillatorIndex);
+          pushEffectSlotToWasm(oscillatorIndex, effectIndex, effect);
           renderFxRacks();
         },
       );
@@ -1242,20 +1184,18 @@ function moveEffect(oscillatorIndex, effectIndex, direction) {
 
   [chain[effectIndex], chain[newIndex]] = [chain[newIndex], chain[effectIndex]];
 
-  rebuildFxChain(oscillatorIndex);
+  syncFxChainToWasm(oscillatorIndex);
   renderFxRacks();
 }
 
 function removeEffect(oscillatorIndex, effectIndex) {
   const [effect] = fxChains[oscillatorIndex].splice(effectIndex, 1);
 
-  rebuildFxChain(oscillatorIndex);
+  syncFxChainToWasm(oscillatorIndex);
 
   if (activeFxSettings === effect) {
     closeFxSettings();
   }
-
-  effect.destroy();
 
   renderFxRacks();
 }
@@ -1298,7 +1238,7 @@ function openFxSettings(oscillatorIndex, effect) {
 
       valueDisplay.textContent = `${value}${definition.unit || ""}`;
 
-      setEffectParameter(effect, definition.key, value);
+      setEffectParameter(oscillatorIndex, effect, definition.key, value);
     });
 
     wrapper.append(heading, valueDisplay, input);
@@ -1383,7 +1323,7 @@ async function startMetronome() {
   }
 
   try {
-    initAudio();
+    await initAudio();
 
     if (masterAudioContext.state === "suspended") {
       await masterAudioContext.resume();
@@ -1450,10 +1390,28 @@ function stopMetronome() {
 // -----------------------------------------------------------------------------
 // RECORDING FORMATS AND MEDIARECORDER
 // -----------------------------------------------------------------------------
-// Only OGG and M4A are offered as native formats.
-// WAV is generated by decoding one of those supported native formats.
-// WebM is never offered or downloaded.
-// -----------------------------------------------------------------------------
+
+const DEFAULT_FORMATS = [
+  {
+    value: "ogg",
+    label: "Ogg (.ogg)",
+    mimeType: "audio/ogg;codecs=opus",
+    extension: "ogg",
+  },
+  {
+    value: "m4a",
+    label: "M4A (.m4a)",
+    mimeType: "audio/mp4;codecs=mp4a.40.2",
+    extension: "m4a",
+  },
+];
+
+const WAV_FORMAT = {
+  value: "wav",
+  label: "WAV (.wav)",
+  mimeType: "audio/wav",
+  extension: "wav",
+};
 
 function initRecordingFormats() {
   if (!recordingFormatSelect) return;
@@ -1508,10 +1466,6 @@ function initRecording() {
   }
 }
 
-// -----------------------------------------------------------------------------
-// START RECORDING
-// -----------------------------------------------------------------------------
-
 async function startRecording() {
   if (
     isStartingRecording ||
@@ -1523,7 +1477,7 @@ async function startRecording() {
   isStartingRecording = true;
 
   try {
-    initAudio();
+    await initAudio();
 
     if (masterAudioContext.state === "suspended") {
       await masterAudioContext.resume();
@@ -1658,10 +1612,6 @@ async function startRecording() {
   }
 }
 
-// -----------------------------------------------------------------------------
-// STOP RECORDING
-// -----------------------------------------------------------------------------
-
 function stopRecording() {
   if (!mediaRecorder || mediaRecorder.state !== "recording") {
     return;
@@ -1677,10 +1627,6 @@ function stopRecording() {
     recordingStatus.textContent = "Processing recording...";
   }
 }
-
-// -----------------------------------------------------------------------------
-// SAVE RECORDING
-// -----------------------------------------------------------------------------
 
 async function saveRecording() {
   if (recordedChunks.length === 0) {
@@ -1755,12 +1701,10 @@ function bufferToWav(buffer) {
     offset += 4;
   };
 
-  // RIFF header
   writeString("RIFF");
   writeUint32(36 + dataLength);
   writeString("WAVE");
 
-  // Format chunk
   writeString("fmt ");
   writeUint32(16);
   writeUint16(1);
@@ -1772,7 +1716,6 @@ function bufferToWav(buffer) {
   writeUint16(channels * bytesPerSample);
   writeUint16(16);
 
-  // Data chunk
   writeString("data");
   writeUint32(dataLength);
 
@@ -1804,59 +1747,37 @@ function bufferToWav(buffer) {
 }
 
 // -----------------------------------------------------------------------------
-// PLAYING AND STOPPING NOTES
+// PLAYING AND STOPPING NOTES (VIA DRIVER.WASM)
 // -----------------------------------------------------------------------------
 
 async function playNote(key) {
   key = String(key).toLowerCase();
 
-  if (!notes[key] || activeOscillators.has(key)) {
+  if (!notes[key] || activeNotes.has(key)) {
     return;
   }
 
   try {
-    initAudio();
+    await initAudio();
 
     if (masterAudioContext.state === "suspended") {
       await masterAudioContext.resume();
     }
 
-    // A key may have been released while resume() was pending.
-    if (!activeKeys.has(key) || activeOscillators.has(key)) {
+    // A key may have been released while audio initialization was pending.
+    if (!activeKeys.has(key) || activeNotes.has(key)) {
       return;
     }
 
     const note = notes[key];
-    const voices = [];
-
-    const now = masterAudioContext.currentTime;
+    const noteId = NOTE_IDS[key];
 
     for (let index = 0; index < NUM_OSCILLATORS; index++) {
-      const oscillator = masterAudioContext.createOscillator();
-
-      const noteGain = masterAudioContext.createGain();
-
-      applyWaveform(oscillator, index);
-
-      oscillator.frequency.setValueAtTime(note.frequency, now);
-
-      oscillator.connect(noteGain);
-
-      noteGain.connect(getOscillatorGain(index));
-
-      noteGain.gain.setValueAtTime(0, now);
-
-      noteGain.gain.linearRampToValueAtTime(0.3, now + 0.02);
-
-      oscillator.start(now);
-
-      voices.push({
-        osc: oscillator,
-        gain: noteGain,
-      });
+      const waveId = WAVEFORM_IDS[oscillatorSettings[index].waveformType] ?? 0;
+      wasmCall("note_on", index, noteId, note.frequency, 1.0, waveId);
     }
 
-    activeOscillators.set(key, voices);
+    activeNotes.add(key);
 
     updateKeyboard();
     updatePlayingNotes();
@@ -1872,37 +1793,16 @@ function stopNote(key) {
 
   activeKeys.delete(key);
 
-  const voices = activeOscillators.get(key);
-
-  if (!voices || !masterAudioContext) {
+  if (!activeNotes.has(key)) {
     return;
   }
 
-  const now = masterAudioContext.currentTime;
+  const noteId = NOTE_IDS[key];
+  for (let index = 0; index < NUM_OSCILLATORS; index++) {
+    wasmCall("note_off", index, noteId);
+  }
 
-  voices.forEach(({ osc, gain }) => {
-    gain.gain.cancelScheduledValues(now);
-
-    gain.gain.setTargetAtTime(0, now, 0.015);
-
-    try {
-      osc.stop(now + 0.08);
-    } catch (_) {
-      // Oscillator may already have stopped.
-    }
-
-    osc.onended = () => {
-      try {
-        osc.disconnect();
-      } catch (_) {}
-
-      try {
-        gain.disconnect();
-      } catch (_) {}
-    };
-  });
-
-  activeOscillators.delete(key);
+  activeNotes.delete(key);
 
   updateKeyboard();
   updatePlayingNotes();
@@ -1914,12 +1814,10 @@ function stopNote(key) {
 
 function initKeyboardControls() {
   document.addEventListener("keydown", (event) => {
-    // Ignore keyboard shortcuts involving modifier keys.
     if (event.ctrlKey || event.altKey || event.metaKey) {
       return;
     }
 
-    // Ignore keyboard input when typing in editable elements.
     if (
       event.target instanceof Element &&
       (event.target.closest("input, textarea, select") ||
@@ -1952,30 +1850,22 @@ function initKeyboardControls() {
   });
 }
 
-// -----------------------------------------------------------------------------
-// UPDATE PIANO KEY DISPLAY
-// -----------------------------------------------------------------------------
-
 function updateKeyboard() {
   if (!pianoKeys) return;
 
   pianoKeys.forEach((button) => {
     const key = button.dataset.key;
 
-    button.classList.toggle("active", activeOscillators.has(key));
+    button.classList.toggle("active", activeNotes.has(key));
   });
 }
-
-// -----------------------------------------------------------------------------
-// UPDATE PLAYING NOTES PANEL
-// -----------------------------------------------------------------------------
 
 function updatePlayingNotes() {
   if (!playingNotes) return;
 
   playingNotes.innerHTML = "";
 
-  if (activeOscillators.size === 0) {
+  if (activeNotes.size === 0) {
     const message = document.createElement("span");
 
     message.className = "empty-message";
@@ -1986,7 +1876,7 @@ function updatePlayingNotes() {
     return;
   }
 
-  activeOscillators.forEach((voices, key) => {
+  activeNotes.forEach((key) => {
     const indicator = document.createElement("div");
 
     indicator.className = "note-indicator";
@@ -2043,11 +1933,14 @@ function initPointerControls() {
 
 function initWindowEvents() {
   window.addEventListener("blur", () => {
-    for (const key of Array.from(activeOscillators.keys())) {
-      stopNote(key);
+    for (let index = 0; index < NUM_OSCILLATORS; index++) {
+      wasmCall("all_notes_off", index);
     }
 
+    activeNotes.clear();
     activeKeys.clear();
+    updateKeyboard();
+    updatePlayingNotes();
   });
 
   window.addEventListener("pagehide", () => {

@@ -50,8 +50,6 @@ h4 {
   align-items: stretch;
 }
 
-/* All three columns */
-
 .rt-cf,
 .rt-c2,
 .rt-cl {
@@ -162,6 +160,7 @@ input:focus-visible {
 #master-volume-value,
 #waveform-value,
 [id^="waveform-value-"],
+.waveform-value,
 #metronome-volume-value {
   color: #a47aff;
 }
@@ -281,7 +280,7 @@ input:focus-visible {
 }
 
 /* ========================================
-   CUSTOM WAVEFORM DISPLAY SECTION
+   CUSTOM WAVEFORM & HARMONIC CONTROLS
 ======================================== */
 
 .custom-waveform-section {
@@ -298,12 +297,53 @@ input:focus-visible {
 
 .custom-waveform-section h4 {
   margin-top: 0;
+  margin-bottom: 10px;
   font-size: 14px;
 }
 
 .custom-waveform-section p {
   color: #aaaabd;
   font-size: 13px;
+}
+
+.harmonic-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.harmonic-control {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.harmonic-input {
+  flex: 1;
+  min-width: 0;
+  accent-color: #a47aff;
+  cursor: pointer;
+}
+
+.reset-waveform {
+  padding: 7px 12px;
+  border: 1px solid #55556d;
+  border-radius: 6px;
+  background: #222235;
+  color: #eeeeff;
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+
+.reset-waveform:hover {
+  border-color: #a47aff;
+  background: #38304f;
 }
 
 /* ========================================
@@ -364,6 +404,7 @@ input:focus-visible {
   flex-direction: column;
   gap: 10px;
   min-width: 0;
+  margin-top: 12px;
 }
 
 .fx-item {
@@ -375,12 +416,23 @@ input:focus-visible {
   background: #151522;
   border: 1px solid #38384e;
   border-radius: 8px;
+  transition: opacity 0.15s;
+}
+
+.fx-item.bypassed {
+  opacity: 0.55;
 }
 
 .fx-item-name {
   flex: 1;
   min-width: 80px;
   font-weight: bold;
+}
+
+.fx-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .fx-item button {
@@ -395,38 +447,52 @@ input:focus-visible {
     border-color 0.2s;
 }
 
-.fx-item button:hover {
+.fx-item button:hover:not(:disabled) {
   border-color: #a47aff;
   background: #38304f;
 }
 
+.fx-item button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 /* ========================================
-   FX ADD CONTROLS SPACING
+   FX ADD CONTROLS
 ======================================== */
 
+.fx-add-row,
 .fx-add-controls {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  margin-bottom: 18px;
+  margin-top: 18px;
+  margin-bottom: 4px;
 }
 
+.fx-add-row select,
 .fx-add-controls select {
   min-width: 180px;
   padding: 9px 12px;
+  border: 1px solid #55556d;
+  border-radius: 6px;
+  background: #151522;
+  color: #eeeeff;
 }
 
+.fx-add-row button,
 .fx-add-controls button {
   padding: 9px 14px;
-}
-
-.fx-list {
-  margin-top: 12px;
+  border: 1px solid #a47aff;
+  border-radius: 6px;
+  background: #d6ccff;
+  cursor: pointer;
 }
 
 .fx-add-button {
   color: #151522 !important;
+  font-weight: bold;
 }
 
 .fx-bypass.active {
@@ -517,8 +583,6 @@ input:focus-visible {
   overflow: hidden;
 }
 
-/* Smaller section headings */
-
 .metronome-section h2,
 .recording-section h2 {
   font-size: 18px;
@@ -537,8 +601,6 @@ input:focus-visible {
   min-width: 0;
 }
 
-/* BPM and volume labels */
-
 .metronome-controls label {
   min-width: 0;
   font-size: 12px;
@@ -546,8 +608,6 @@ input:focus-visible {
   font-weight: bold;
   margin: 0;
 }
-
-/* Explicitly position controls */
 
 .metronome-controls label[for="bpm-input"] {
   grid-column: 1;
@@ -559,8 +619,6 @@ input:focus-visible {
   grid-row: 1;
 }
 
-/* BPM input */
-
 #bpm-input {
   grid-column: 1;
   grid-row: 2;
@@ -570,9 +628,6 @@ input:focus-visible {
   padding: 6px;
   font-size: 13px;
 }
-
-/* Metronome volume slider:
-   Override the global vertical slider. */
 
 #metronome-volume {
   grid-column: 2;
@@ -586,8 +641,6 @@ input:focus-visible {
   height: 18px;
   margin: 0;
 }
-
-/* Start and stop buttons */
 
 .metronome-controls button {
   min-width: 0;
@@ -607,8 +660,6 @@ input:focus-visible {
   grid-row: 3;
 }
 
-/* Metronome status */
-
 #metronome-status {
   margin-top: 10px;
   margin-bottom: 0;
@@ -626,8 +677,6 @@ input:focus-visible {
   gap: 8px;
 }
 
-/* Recording buttons */
-
 .recording-section button {
   width: 100%;
   max-width: 100%;
@@ -639,15 +688,11 @@ input:focus-visible {
   white-space: normal;
 }
 
-/* Recording status */
-
 #recording-status {
   margin: 2px 0;
   font-size: 12px;
   overflow-wrap: anywhere;
 }
-
-/* Output format label */
 
 .recording-section label {
   font-size: 12px;
@@ -655,8 +700,6 @@ input:focus-visible {
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
-
-/* Recording output selector */
 
 #recording-formats {
   width: 100%;
@@ -669,12 +712,11 @@ input:focus-visible {
   background: #151522;
   color: #eeeeff;
 }
-
-/* Download link */
 
 #recording-download {
   max-width: 100%;
   font-size: 12px;
+  color: #c7aaff;
   overflow-wrap: anywhere;
 }
 
@@ -779,861 +821,6 @@ input:focus-visible {
     align-items: stretch;
   }
 
-  /* Waveform column spans the full width */
-  .rt-cl {
-    grid-column: 1 / -1;
-  }
-
-  .oscillator-waveforms {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .oscillator-waveform {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .waveform-type {
-    width: 100%;
-  }
-
-  .rb {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* ========================================
-   RESPONSIVE: MOBILE
-======================================== */
-
-@media (max-width: 650px) {
-  body {
-    padding: 15px;
-  }
-
-  .rt {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 15px;
-  }
-
-  .rt-cl {
-    grid-column: auto;
-  }
-
-  .rt-c2 {
-    gap: 15px;
-  }
-
-  .rt-c2 > section {
-    flex: initial;
-  }
-
-  .volume-section,
-  .waveform-section,
-  .fx-section,
-  .metronome-section,
-  .recording-section,
-  .keyboard-section,
-  .playing-section {
-    padding: 18px;
-  }
-
-  .oscillator-waveforms {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .oscillator-waveform {
-    display: grid;
-    grid-template-columns: minmax(90px, 0.8fr) minmax(0, 1.2fr);
-  }
-
-  .waveform-type {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-  }
-
-  .fx-oscillator-tabs {
-    flex-wrap: wrap;
-  }
-
-  .fx-tab {
-    flex-basis: 30%;
-  }
-
-  .fx-item {
-    gap: 8px;
-  }
-
-  .fx-item-name {
-    flex-basis: 100%;
-  }
-
-  .keyboard {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .piano-key {
-    min-height: 120px;
-  }
-
-  .rb {
-    grid-template-columns: 1fr;
-    gap: 15px;
-  }
-}
-
-now make all buttons text in the first page row second column have black text for readability
-
-/* ========================================
-   GLOBAL
-======================================== */
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  padding: 30px;
-  background: #151522;
-  color: #eeeeff;
-  font-family: Arial, sans-serif;
-}
-
-.container {
-  width: 100%;
-  max-width: 1600px;
-  margin: 0 auto;
-}
-
-h1 {
-  text-align: center;
-  margin: 0 0 25px;
-}
-
-h2 {
-  margin-top: 0;
-  margin-bottom: 20px;
-}
-
-h3,
-h4 {
-  color: #eeeeff;
-}
-
-/* ========================================
-   FIRST ROW LAYOUT
-======================================== */
-
-.rt {
-  display: grid;
-  grid-template-columns:
-    minmax(220px, 0.9fr)
-    minmax(260px, 1fr)
-    minmax(300px, 1.2fr);
-
-  gap: 20px;
-  align-items: stretch;
-}
-
-/* All three columns */
-
-.rt-cf,
-.rt-c2,
-.rt-cl {
-  min-width: 0;
-  min-height: 0;
-}
-
-/* First column: Volume controls */
-
-.rt-cf {
-  display: flex;
-}
-
-.rt-cf > .volume-section {
-  flex: 1;
-}
-
-/* Second column: Metronome and recording */
-
-.rt-c2 {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-}
-
-.rt-c2 > section {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-/* Third column: Oscillator waveforms */
-
-.rt-cl {
-  display: flex;
-}
-
-.rt-cl > .waveform-section {
-  flex: 1;
-}
-
-/* ========================================
-   SECOND MAIN ROW: FX
-======================================== */
-
-.r2 {
-  margin-top: 20px;
-}
-
-.r2 .fx-section {
-  margin-top: 0;
-}
-
-/* ========================================
-   MAIN SECTIONS
-======================================== */
-
-.volume-section,
-.waveform-section,
-.keyboard-section,
-.fx-section,
-.playing-section,
-.metronome-section,
-.recording-section {
-  background: #222235;
-  padding: 25px;
-  border-radius: 12px;
-  min-width: 0;
-}
-
-/* ========================================
-   SHARED CONTROLS
-======================================== */
-
-button,
-select,
-input {
-  font: inherit;
-}
-
-button {
-  color: #eeeeff;
-}
-
-button:focus-visible,
-select:focus-visible,
-input:focus-visible {
-  outline: 2px solid #c7aaff;
-  outline-offset: 3px;
-}
-
-/* ========================================
-   MASTER AND OSCILLATOR VOLUME
-======================================== */
-
-.volume-section label {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 15px;
-  margin-bottom: 15px;
-  font-weight: bold;
-}
-
-#master-volume-value,
-#waveform-value,
-[id^="waveform-value-"],
-#metronome-volume-value {
-  color: #a47aff;
-}
-
-#master-volume,
-#oscillator1-volume,
-#oscillator2-volume,
-#oscillator3-volume,
-#metronome-volume {
-  width: 100%;
-  cursor: pointer;
-  accent-color: #a47aff;
-}
-
-/* ========================================
-   VERTICAL SLIDERS
-======================================== */
-
-@supports (writing-mode: vertical-lr) {
-  #master-volume,
-  #oscillator1-volume,
-  #oscillator2-volume,
-  #oscillator3-volume,
-  #metronome-volume {
-    writing-mode: vertical-lr;
-    direction: rtl;
-    width: 35px;
-    height: 150px;
-  }
-}
-
-/* ========================================
-   FIREFOX: HORIZONTAL SLIDERS
-======================================== */
-
-@-moz-document url-prefix() {
-  #master-volume,
-  #oscillator1-volume,
-  #oscillator2-volume,
-  #oscillator3-volume,
-  #metronome-volume {
-    writing-mode: horizontal-tb;
-    direction: ltr;
-    width: 100%;
-    height: auto;
-  }
-}
-
-/* ========================================
-   WAVEFORM SECTION
-======================================== */
-
-.oscillator-waveforms {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.oscillator-waveform {
-  display: grid;
-  grid-template-columns: minmax(100px, 0.8fr) minmax(0, 1.2fr);
-  align-items: center;
-  gap: 8px 15px;
-
-  min-width: 0;
-  padding: 12px;
-  background: #151522;
-  border-radius: 8px;
-}
-
-.oscillator-waveform h3 {
-  grid-column: 1;
-  margin: 0;
-  font-size: 16px;
-}
-
-.oscillator-waveform label {
-  grid-column: 1;
-  font-size: 14px;
-  font-weight: bold;
-}
-
-.waveform-type {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-
-  width: 100%;
-  min-width: 0;
-  margin: 0;
-  padding: 10px;
-
-  border: 2px solid #7048bd;
-  border-radius: 8px;
-  background: #151522;
-  color: #eeeeff;
-  font-size: 14px;
-  cursor: pointer;
-
-  transition:
-    border-color 0.2s,
-    box-shadow 0.2s;
-}
-
-.waveform-type:hover {
-  border-color: #a47aff;
-}
-
-.waveform-type:focus {
-  outline: none;
-  border-color: #c7aaff;
-  box-shadow: 0 0 0 3px rgba(164, 122, 255, 0.2);
-}
-
-.waveform-type option {
-  background: #222235;
-  color: #eeeeff;
-}
-
-/* ========================================
-   CUSTOM WAVEFORM DISPLAY SECTION
-======================================== */
-
-.custom-waveform-section {
-  grid-column: 1 / -1;
-  margin-top: 8px;
-  padding: 12px;
-  border: 1px solid #555;
-  border-radius: 8px;
-}
-
-.custom-waveform-section[hidden] {
-  display: none;
-}
-
-.custom-waveform-section h4 {
-  margin-top: 0;
-  font-size: 14px;
-}
-
-.custom-waveform-section p {
-  color: #aaaabd;
-  font-size: 13px;
-}
-
-/* ========================================
-   FX SECTION
-======================================== */
-
-.fx-section {
-  position: relative;
-  overflow: hidden;
-  min-height: 240px;
-  margin-top: 20px;
-  background: #222235;
-  border-radius: 10px;
-  padding: 25px;
-}
-
-.fx-oscillator-tabs {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-
-.fx-tab {
-  flex: 1;
-  min-width: 0;
-  padding: 10px 8px;
-  border: 1px solid #55556d;
-  border-radius: 6px;
-  background: #151522;
-  color: #eeeeff;
-  cursor: pointer;
-  transition:
-    background 0.2s,
-    border-color 0.2s;
-}
-
-.fx-tab:hover {
-  border-color: #a47aff;
-}
-
-.fx-tab.active {
-  background: #7048bd;
-  border-color: #a47aff;
-  color: white;
-}
-
-.fx-rack {
-  min-width: 0;
-}
-
-.fx-rack h3 {
-  margin-top: 0;
-  font-size: 16px;
-}
-
-.fx-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-}
-
-.fx-item {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 12px;
-  background: #151522;
-  border: 1px solid #38384e;
-  border-radius: 8px;
-}
-
-.fx-item-name {
-  flex: 1;
-  min-width: 80px;
-  font-weight: bold;
-}
-
-.fx-item button {
-  padding: 7px 10px;
-  border: 1px solid #55556d;
-  border-radius: 6px;
-  background: #222235;
-  color: #eeeeff;
-  cursor: pointer;
-  transition:
-    background 0.2s,
-    border-color 0.2s;
-}
-
-.fx-item button:hover {
-  border-color: #a47aff;
-  background: #38304f;
-}
-
-.fx-add-button {
-  color: #151522 !important;
-}
-
-.fx-bypass.active {
-  background: #7048bd;
-  border-color: #a47aff;
-  color: white;
-}
-
-/* FX SETTINGS OVERLAY */
-
-.fx-settings-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 10;
-  padding: 20px;
-  background: rgba(21, 21, 34, 0.98);
-  overflow-y: auto;
-}
-
-.fx-settings-overlay[hidden] {
-  display: none;
-}
-
-.fx-settings-panel {
-  width: 100%;
-  min-height: 100%;
-}
-
-.fx-settings-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  border-bottom: 1px solid #44445a;
-  margin-bottom: 16px;
-}
-
-.fx-settings-header h3 {
-  margin: 10px 0;
-}
-
-.fx-settings-header button {
-  font-size: 1.5rem;
-  border: none;
-  background: transparent;
-  color: white;
-  cursor: pointer;
-}
-
-.fx-parameter {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 16px;
-}
-
-.fx-parameter label {
-  font-size: 14px;
-  font-weight: bold;
-}
-
-.fx-parameter input {
-  width: 100%;
-  accent-color: #a47aff;
-}
-
-.fx-parameter select {
-  width: 100%;
-  padding: 8px;
-  border: 1px solid #55556d;
-  border-radius: 6px;
-  background: #222235;
-  color: #eeeeff;
-}
-
-/* ========================================
-   COMPACT MIDDLE COLUMN
-======================================== */
-
-.rt-c2 {
-  min-width: 0;
-  gap: 15px;
-}
-
-.rt-c2 > section {
-  min-width: 0;
-  padding: 16px;
-  overflow: hidden;
-}
-
-/* Smaller section headings */
-
-.metronome-section h2,
-.recording-section h2 {
-  font-size: 18px;
-  margin-bottom: 12px;
-}
-
-/* ========================================
-   METRONOME
-======================================== */
-
-.metronome-controls {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 7px 10px;
-  min-width: 0;
-}
-
-/* BPM and volume labels */
-
-.metronome-controls label {
-  min-width: 0;
-  font-size: 12px;
-  line-height: 1.3;
-  font-weight: bold;
-  margin: 0;
-}
-
-/* Explicitly position controls */
-
-.metronome-controls label[for="bpm-input"] {
-  grid-column: 1;
-  grid-row: 1;
-}
-
-.metronome-controls label[for="metronome-volume"] {
-  grid-column: 2;
-  grid-row: 1;
-}
-
-/* BPM input */
-
-#bpm-input {
-  grid-column: 1;
-  grid-row: 2;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  padding: 6px;
-  font-size: 13px;
-}
-
-/* Metronome volume slider:
-   Override the global vertical slider. */
-
-#metronome-volume {
-  grid-column: 2;
-  grid-row: 2;
-
-  writing-mode: horizontal-tb;
-  direction: ltr;
-
-  width: 100%;
-  max-width: 100%;
-  height: 18px;
-  margin: 0;
-}
-
-/* Start and stop buttons */
-
-.metronome-controls button {
-  min-width: 0;
-  padding: 7px 5px;
-  font-size: 12px;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-#metronome-start-button {
-  grid-column: 1;
-  grid-row: 3;
-}
-
-#metronome-stop-button {
-  grid-column: 2;
-  grid-row: 3;
-}
-
-/* Metronome status */
-
-#metronome-status {
-  margin-top: 10px;
-  margin-bottom: 0;
-  font-size: 12px;
-}
-
-/* ========================================
-   RECORDING
-======================================== */
-
-.recording-section {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-}
-
-/* Recording buttons */
-
-.recording-section button {
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  padding: 7px 8px;
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.3;
-  white-space: normal;
-}
-
-/* Recording status */
-
-#recording-status {
-  margin: 2px 0;
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-
-/* Output format label */
-
-.recording-section label {
-  font-size: 12px;
-  font-weight: bold;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-
-/* Recording output selector */
-
-#recording-formats {
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  padding: 7px;
-  font-size: 12px;
-  border: 1px solid #55556d;
-  border-radius: 6px;
-  background: #151522;
-  color: #eeeeff;
-}
-
-/* Download link */
-
-/* ========================================
-   THIRD ROW
-======================================== */
-
-.rb {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  gap: 20px;
-  margin-top: 20px;
-}
-
-/* ========================================
-   KEYBOARD
-======================================== */
-
-.keyboard {
-  display: grid;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.piano-key {
-  min-width: 0;
-  min-height: 150px;
-  border: 2px solid #aaaabb;
-  border-radius: 8px;
-  background: #eeeeff;
-  color: #222235;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  padding: 15px 5px;
-  cursor: pointer;
-  transition:
-    background 0.08s,
-    transform 0.08s;
-}
-
-.piano-key:hover {
-  background: #d6ccff;
-}
-
-.piano-key.active {
-  background: #a47aff;
-  color: white;
-  border-color: #c7aaff;
-  transform: translateY(5px);
-}
-
-.computer-key {
-  font-size: 22px;
-  font-weight: bold;
-}
-
-.note-name {
-  font-size: 15px;
-  font-weight: bold;
-}
-
-.keyboard-instructions {
-  color: #aaaabd;
-  font-size: 13px;
-  margin-top: 20px;
-}
-
-/* ========================================
-   CURRENTLY PLAYING
-======================================== */
-
-#playing-notes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  min-height: 40px;
-}
-
-.note-indicator {
-  background: #7048bd;
-  color: white;
-  border-radius: 8px;
-  padding: 12px 18px;
-  font-weight: bold;
-}
-
-.empty-message {
-  color: #9999aa;
-}
-
-/* ========================================
-   RESPONSIVE: TABLET
-======================================== */
-
-@media (max-width: 1100px) {
-  .rt {
-    grid-template-columns:
-      minmax(0, 1fr)
-      minmax(0, 1fr);
-    align-items: stretch;
-  }
-
-  /* Waveform column spans the full width */
   .rt-cl {
     grid-column: 1 / -1;
   }
