@@ -4,7 +4,8 @@
   "description": "",
   "type": "module",
   "scripts": {
-    "build:local": "node build.mjs",
+    "build:local0": "node build_v0.mjs",
+    "build:local1": "node build_v1.mjs",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
