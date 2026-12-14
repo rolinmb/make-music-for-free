@@ -1,5 +1,7 @@
 {
-  "rewrites": [{ "source": "/", "destination": "/public/final_index.html" }],
+  "buildCommand": "node build.mjs",
+  "outputDirectory": "public",
+  "rewrites": [{ "source": "/", "destination": "/final_index.html" }],
   "headers": [
     {
       "source": "/(.*)\\.wasm",
